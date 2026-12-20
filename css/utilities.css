@@ -1,0 +1,6 @@
+/* Typography & Visibility Helpers */
+.serif { font-family: var(--font-serif); font-weight: 400; letter-spacing: -0.01em; }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--ink-muted); }
+.subtle { color: var(--ink-subtle); }
+.hidden { display: none !important; }
