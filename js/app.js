@@ -130,6 +130,27 @@ window.addEventListener("offline", () => syncNetworkPill());
 let focusSeconds = 25 * 60;
 let focusInterval = null;
 let focusEndAt = null;
+let focusTask = null;
+let focusDuration = 25;
+const focusStorageKey = "cadence_focus_clock_v1";
+function persistFocusClock() {
+  try { sessionStorage.setItem(focusStorageKey, JSON.stringify({ userId: currentAuthUser()?.id || state.userId, endAt: focusEndAt, seconds: focusSeconds, task: focusTask, duration: focusDuration })); } catch {}
+}
+function restoreFocusClock() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(focusStorageKey) || "null");
+    if (!saved || saved.userId !== (currentAuthUser()?.id || state.userId)) return;
+    focusTask = saved.task;
+    focusDuration = Math.min(480, Math.max(5, Number(saved.duration) || 25));
+    focusSeconds = Math.max(0, Number(saved.seconds) || 0);
+    focusEndAt = saved.endAt;
+    if (focusEndAt) {
+      focusInterval = setInterval(tickFocusClock, 250);
+      tickFocusClock();
+    }
+    renderFocusClock();
+  } catch {}
+}
 const focusDisplay = document.getElementById("focusDisplay");
 const focusStartBtn = document.getElementById("focusStartBtn");
 
@@ -161,19 +182,24 @@ function finishFocusSession() {
   clearInterval(focusInterval);
   focusInterval = null;
   focusEndAt = null;
+  const completedMinutes = focusDuration;
+  state.focusHistory = [{ date: new Date().getFullYear() + "-" + String(new Date().getMonth()+1).padStart(2,"0") + "-" + String(new Date().getDate()).padStart(2,"0"), minutes: completedMinutes, taskId: focusTask?.id || "", title: focusTask?.title || "" }, ...(state.focusHistory || [])].slice(0, 500);
   focusSeconds = 25 * 60;
+  focusDuration = 25;
+  focusTask = null;
+  persistFocusClock();
   renderFocusClock();
   if (focusStartBtn) focusStartBtn.textContent = "Start";
-  state.analytics.focusMinutes = (state.analytics.focusMinutes || 0) + 25;
-  logDailyActivity({ focusMinDelta: 25 });
+  state.analytics.focusMinutes = (state.analytics.focusMinutes || 0) + completedMinutes;
+  logDailyActivity({ focusMinDelta: completedMinutes });
   saveState();
-  trackEvent("focus_session_completed", { minutes: 25 });
+  trackEvent("focus_session_completed", { minutes: completedMinutes });
   pushNotification({
-    title: "25-Minute Focus Block Complete",
+    title: `${completedMinutes}-Minute Focus Block Complete`,
     body: "Nice work! Take a 5-minute break before your next task.",
     pushOs: true
   });
-  toast("25-minute focus block completed!");
+  toast("Focus block completed!");
   playSound("focus");
   if (["analytics", "today", "progress"].includes(state.activeView)) renderApp();
 }
@@ -192,6 +218,7 @@ export function toggleFocusTimer() {
     clearInterval(focusInterval);
     focusInterval = null;
     focusEndAt = null;
+    persistFocusClock();
     if (focusStartBtn) focusStartBtn.textContent = "Resume";
     renderFocusClock();
     toast("Focus session paused.");
@@ -201,8 +228,9 @@ export function toggleFocusTimer() {
   if (focusStartBtn) focusStartBtn.textContent = "Pause";
   playSound("focusStart");
   focusInterval = setInterval(tickFocusClock, 250);
+  persistFocusClock();
   renderFocusClock();
-  toast("Focus session started — 25 min deep work.");
+  toast(`Focus session started — ${focusDuration} min.`);
 }
 
 focusStartBtn?.addEventListener("click", toggleFocusTimer);
@@ -211,12 +239,28 @@ document.getElementById("sidebarFocusBtn")?.addEventListener("click", () => {
   setMobileMenu(false);
 });
 window.addEventListener("cadence:toggle-focus", toggleFocusTimer);
+window.addEventListener("cadence:focus-task", e => {
+  const task = activeTrack()?.tasks.find(t => t.id === e.detail.id);
+  if (!task) return;
+  if (focusInterval || focusTask) {
+    toast("Reset the current focus session before changing tasks.");
+    return;
+  }
+  focusTask = { id: task.id, title: task.title };
+  focusDuration = Math.min(480, Math.max(5, Number(task.details?.minutes) || 25));
+  focusSeconds = focusDuration * 60;
+  toggleFocusTimer();
+});
 
+window.addEventListener("cadence:reset-focus", () => document.getElementById("focusResetBtn")?.click());
 document.getElementById("focusResetBtn")?.addEventListener("click", () => {
   clearInterval(focusInterval);
   focusInterval = null;
   focusEndAt = null;
   focusSeconds = 25 * 60;
+  focusDuration = 25;
+  focusTask = null;
+  persistFocusClock();
   renderFocusClock();
   if (focusStartBtn) focusStartBtn.textContent = "Start";
 });
@@ -347,7 +391,8 @@ confirmSignOutBtn?.addEventListener("click", async () => {
     GUEST_KEY,
     PERMISSIONS_KEY,
     "cadence_supabase_session_v1",
-    "cadence_ui_sounds_v1"
+    "cadence_ui_sounds_v1",
+    "cadence_focus_clock_v1"
   ];
   for (const key of keysToClear) {
     try { localStorage.removeItem(key); } catch {}
@@ -545,6 +590,7 @@ function bootCadence() {
   recordSessionStart();
 
   const hasExisting = loadState();
+  restoreFocusClock();
   if (hasExisting) {
     document.getElementById("app")?.classList.remove("hidden");
     runSmartReminderChecks();

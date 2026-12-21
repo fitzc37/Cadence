@@ -834,3 +834,21 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Planning controls */
+.planning-next { display: grid; gap: 10px; }
+.planning-next > button { justify-self: start; }
+.planning-dialog { width: min(460px, calc(100% - 24px)); max-height: 85dvh; overflow: auto; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+.planning-dialog::backdrop { background: rgb(15 23 42 / 55%); }
+.planning-form, .planning-form label { display: grid; gap: 8px; }
+.planning-form { gap: 14px; }
+.planning-form fieldset { border: 1px solid var(--line); border-radius: 8px; min-width: 0; padding: 10px; }
+.subtask-row { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.subtask-row input:not([type=checkbox]) { min-width: 0; flex: 1; }
+.habit-check { display: flex; gap: 10px; align-items: center; min-height: 38px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@media (max-width: 700px) {
+  .task-row { flex-wrap: wrap; }
+  .planning-dialog button, .habit-check { min-height: 40px; }
+  .planning-next { min-width: 0; overflow-wrap: anywhere; }
+}

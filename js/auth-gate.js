@@ -398,8 +398,8 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
         } else {
           renderAuth(root, {
             mode: "signin",
-            message: "Account created! Please check your email for a confirmation link, then sign in.",
-            messageKind: "success",
+            message: "Account created! Email confirmation is currently required by your Supabase project settings — check your inbox to verify, or disable 'Confirm email' in Supabase Auth to enter instantly.",
+            messageKind: "info",
             onDone
           });
         }

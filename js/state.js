@@ -1,3 +1,4 @@
+import { taskDetails } from "./planning.js";
 import { LEGACY_KEY, STORAGE_KEY } from "./config.js";
 import { isValidDateKey, localDateKey, toast, uid } from "./utils.js";
 
@@ -26,6 +27,8 @@ export const state = {
     focusMinutes: 0,
     events: []
   },
+  focusHistory: [],
+  habits: [],
   reminderPrefs: {
     browserEnabled: false,
     dailyHour: "09:00",
@@ -80,7 +83,8 @@ export function validateAndNormalize(raw) {
             title: String(task.title || "").trim().slice(0, 500) || "Untitled task",
             type: ["core", "practice", "milestone"].includes(task.type) ? task.type : "core",
             segment: Math.min(segmentCount, Math.max(1, Math.floor(Number(task.segment) || 1))),
-            done: Boolean(task.done)
+            done: Boolean(task.done),
+            details: taskDetails(task.details)
           })),
         rewards,
         claimed
@@ -127,6 +131,12 @@ export function validateAndNormalize(raw) {
       dailyHour: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(rawReminderPrefs.dailyHour || "")) ? rawReminderPrefs.dailyHour : "09:00",
       lastDailyDate: isValidDateKey(rawReminderPrefs.lastDailyDate) ? rawReminderPrefs.lastDailyDate : ""
     },
+    habits: Array.isArray(raw.habits) ? raw.habits.filter(h => h && typeof h.title === "string").slice(0, 100).map(h => ({
+      id: String(h.id || uid()).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80) || uid(),
+      title: h.title.trim().slice(0, 120),
+      days: Array.isArray(h.days) ? [...new Set(h.days.filter(isValidDateKey))].slice(-3660) : []
+    })) : [],
+    focusHistory: Array.isArray(raw.focusHistory) ? raw.focusHistory.filter(x => x && typeof x === "object" && isValidDateKey(x.date)).slice(0, 500).map(x => ({ date: x.date, minutes: Math.min(480, Math.max(1, Number(x.minutes) || 25)), taskId: String(x.taskId || "").slice(0, 80), title: String(x.title || "").slice(0, 500) })) : [],
     notifications: Array.isArray(raw.notifications) ? raw.notifications.filter((item) => item && typeof item === "object").slice(0, 60) : [],
     streak: {
       ...state.streak,

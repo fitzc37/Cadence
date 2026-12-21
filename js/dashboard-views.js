@@ -1,3 +1,5 @@
+import { uid } from "./utils.js";
+import { rankTasks, taskDetails, weeklyReview, setTaskCompletion } from "./planning.js";
 import { activeTrack, saveState, state } from "./state.js";
 import { esc, getCurrentSegmentIndex, localDateKey, toast, trackStats } from "./utils.js";
 import { computeStreakStats, ensureStreakState, isDayActive, logDailyActivity, todayKey } from "./streak.js";
@@ -89,9 +91,7 @@ function computeDashboardMetrics() {
   }
   // If brand-new user with flat zeros, render gentle rising baseline representing completed tasks
   const hasRealTrend = trendPoints.some((v) => v > 0);
-  const chartSeries = hasRealTrend
-    ? trendPoints
-    : [10, 14, 12, 22, 19, 21, 24, Math.max(26, 20 + completedTasks * 6)];
+  const chartSeries = trendPoints;
 
   const startTrendDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 49)
     .toLocaleDateString(undefined, { month: "short", day: "2-digit" });
@@ -237,8 +237,10 @@ export function buildAgendaCard(m) {
   const eyebrow = selDate.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" }).toUpperCase();
   const isToday = selKey === todayKey(0);
 
-  const items = m.segTasks.slice(0, 4);
-  const timeSlots = ["08:30–09:15", "10:00–11:00", "13:30–14:30", "16:00–16:30"];
+  const items = rankTasks(m.track.tasks.filter(t => {
+    const due = taskDetails(t.details).due;
+    return due ? due === selKey : isToday && t.segment === m.currentSeg;
+  })).slice(0, 4);
   const iconColors = ["blue", "blue", "green", "amber"];
 
   const rowsHtml = items.length
@@ -249,7 +251,7 @@ export function buildAgendaCard(m) {
           </div>
           <div class="agenda-item-body">
             <div class="agenda-item-title ${t.done ? "done" : ""}">${esc(t.title)}</div>
-            <div class="agenda-item-meta">${timeSlots[idx % timeSlots.length]} &middot; ${t.type === "milestone" ? "Milestone" : t.type === "practice" ? "Focus block" : "Task"}</div>
+            <div class="agenda-item-meta">${esc(taskDetails(t.details).due || "No due date")} &middot; ${t.type === "milestone" ? "Milestone" : t.type === "practice" ? "Focus block" : "Task"}</div>
           </div>
           <button type="button" class="agenda-more-btn" data-open-tasks="1" aria-label="View in tasks">${ICON.more}</button>
         </div>
@@ -281,12 +283,13 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
   const datePillText = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
   const mobileEyebrow = now.toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }).toUpperCase().replace(",", " ·");
 
-  const nextTask = m.segPending[0] || m.segTasks[0] || null;
+  const nextTask = rankTasks(m.segTasks)[0] || null;
   const heroStatus = m.segTasks.length > 0 && m.segPending.length === 0
     ? "Complete"
     : m.segDone > 0 ? "In progress" : "Planned";
 
   const todayInfo = isDayActive(todayKey(0));
+  const review = weeklyReview(state.streak.activity);
 
   const streakPillsHtml = m.last30.map((d) => {
     let cls = "streak-pill";
@@ -308,8 +311,7 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
     `;
   }).join("");
 
-  const priorityItems = m.segTasks.slice(0, 3);
-  const priorityTimes = ["11:30 AM", "02:00 PM", "04:30 PM"];
+  const priorityItems = rankTasks(m.segTasks).slice(0, 3);
 
   container.innerHTML = `
     <div class="today-header">
@@ -369,6 +371,23 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
           </div>
         </section>
 
+        <section class="dash-card planning-next">
+          <div class="dash-card-head"><h2 class="dash-card-title">Next best task</h2></div>
+          ${nextTask ? `<p><strong>${esc(nextTask.title)}</strong> · ${taskDetails(nextTask.details).minutes} min · ${esc(taskDetails(nextTask.details).priority)} priority</p>
+          <button type="button" class="btn btn-primary" data-focus-task="${nextTask.id}">Focus on this task</button>` : `<p class="subtle">No remaining tasks in this segment.</p><button type="button" class="btn btn-secondary" data-quick-add="1">Add a task</button>`}
+        </section>
+        <section class="dash-card planning-next">
+          <h2 class="dash-card-title">Last 7 days</h2>
+          <p>${review.tasks} tasks · ${review.focusMin} focus minutes · ${review.activeDays}/7 active days</p>
+          <p>${(state.habits || []).reduce((n,h) => n + review.days.filter(d => h.days.includes(d.key)).length, 0)} habit check-ins</p>
+          <button type="button" class="btn btn-secondary" data-go-view="progress">Review progress</button>
+        </section>
+        <section class="dash-card planning-next">
+          <h2 class="dash-card-title">Habits today</h2>
+          ${(state.habits || []).map(h => `<label class="habit-check"><input type="checkbox" data-habit="${esc(h.id)}" ${h.days.includes(todayKey()) ? "checked" : ""}> ${esc(h.title)}</label>`).join("") || '<p class="subtle">Add a habit to build a daily routine.</p>'}
+          <button type="button" class="btn btn-secondary" data-add-habit>Add habit</button>
+          <button type="button" class="btn btn-ghost" data-manage-habits>Manage habits</button>
+        </section>
         <!-- 3-Column KPI Row -->
         <div class="dash-kpi-row">
           <div class="dash-kpi-card">
@@ -481,6 +500,7 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
             <span class="routine-left">${ICON.clock} Focus session</span>
             <span class="routine-right">
               <span class="js-focus-live-clock">25:00</span>
+              <button type="button" class="btn-ghost btn-sm" data-reset-focus>Reset</button>
               <button type="button" class="routine-play-btn js-focus-play-icon" data-toggle-focus="1" aria-label="Start focus session">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
               </button>
@@ -506,7 +526,7 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
               ? priorityItems.map((t, idx) => `
                   <div class="priority-row" data-toggle-agenda="${t.id}" role="button" tabindex="0">
                     <span class="priority-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
-                    <span class="priority-time">${priorityTimes[idx % priorityTimes.length]}</span>
+                    <span class="priority-time">${esc(taskDetails(t.details).priority)} priority</span>
                   </div>
                 `).join("")
               : `<div class="priority-row"><span class="priority-title subtle">Add priorities to begin</span></div>`}
@@ -524,7 +544,7 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
                 <div class="agenda-item-icon green">${ICON.calendar}</div>
                 <div class="agenda-item-body">
                   <div class="agenda-item-title ${nextTask.done ? "done" : ""}">${esc(nextTask.title)}</div>
-                  <div class="agenda-item-meta">10:00–10:30 &middot; ${nextTask.type === "milestone" ? "Milestone" : "Priority task"}</div>
+                  <div class="agenda-item-meta">${esc(taskDetails(nextTask.details).due || "No due date")} &middot; ${nextTask.type === "milestone" ? "Milestone" : "Priority task"}</div>
                 </div>
                 <button type="button" class="agenda-more-btn" data-go-view="roadmap" aria-label="Open tasks">${ICON.more}</button>
               </div>`
@@ -547,6 +567,41 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
     el.addEventListener("click", () => window.dispatchEvent(new CustomEvent("cadence:open-quick-task")));
   });
 
+  container.querySelectorAll("[data-habit]").forEach(el => {
+    el.onchange = () => {
+      const habit = state.habits.find(h => h.id === el.dataset.habit);
+      if (!habit) return;
+      habit.days = habit.days.filter(d => d !== todayKey());
+      if (el.checked) habit.days.push(todayKey());
+      saveState(); onRerender();
+    };
+  });
+  container.querySelector("[data-manage-habits]")?.addEventListener("click", () => {
+    if (!state.habits.length) { toast("Add a habit first."); return; }
+    const dialog = document.createElement("dialog");
+    dialog.className = "planning-dialog";
+    const heading = document.createElement("h2"); heading.textContent = "Manage habits"; dialog.append(heading);
+    for (const habit of state.habits) {
+      const row = document.createElement("div"); row.className = "subtask-row";
+      const input = document.createElement("input"); input.value = habit.title; input.maxLength = 120; input.setAttribute("aria-label", "Habit name");
+      const remove = document.createElement("button"); remove.textContent = "Remove"; remove.type = "button";
+      remove.onclick = () => { if (confirm("Remove this habit and its check-in history?")) { state.habits = state.habits.filter(h => h.id !== habit.id); saveState(); row.remove(); } };
+      input.onchange = () => { if (input.value.trim()) { habit.title = input.value.trim(); saveState(); } else input.value = habit.title; };
+      row.append(input, remove); dialog.append(row);
+    }
+    const close = document.createElement("button"); close.textContent = "Done"; close.onclick = () => dialog.close(); dialog.append(close);
+    dialog.onclose = () => { dialog.remove(); onRerender(); }; document.body.append(dialog); dialog.showModal();
+  });
+  container.querySelector("[data-add-habit]")?.addEventListener("click", () => {
+    const title = window.prompt("Name your daily habit");
+    if (!title?.trim() || state.habits.length >= 100) return;
+    state.habits.push({ id: uid(), title: title.trim().slice(0,120), days: [] });
+    saveState(); onRerender();
+  });
+  container.querySelectorAll("[data-focus-task]").forEach(el => {
+    el.onclick = () => window.dispatchEvent(new CustomEvent("cadence:focus-task", { detail: { id: el.dataset.focusTask } }));
+  });
+  container.querySelector("[data-reset-focus]")?.addEventListener("click", () => window.dispatchEvent(new CustomEvent("cadence:reset-focus")));
   container.querySelectorAll("[data-toggle-focus]").forEach((el) => {
     el.addEventListener("click", () => window.dispatchEvent(new CustomEvent("cadence:toggle-focus")));
   });
@@ -564,7 +619,7 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
     const toggle = () => {
       const task = m.track.tasks.find((t) => t.id === row.dataset.toggleAgenda);
       if (!task) return;
-      task.done = !task.done;
+      setTaskCompletion(m.track, task, !task.done);
       logDailyActivity({ tasksDelta: task.done ? 1 : -1 });
       trackEvent("task_toggled", { done: task.done, type: task.type });
       playSound(task.done ? "complete" : "uncomplete");
@@ -572,9 +627,9 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
       onRerender();
       toast(task.done ? "Task completed!" : "Task moved back to active.");
     };
-    row.addEventListener("click", toggle);
+    row.addEventListener("click", e => { if (!e.target.closest("button")) toggle(); });
     row.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+      if (e.target === row && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
         toggle();
       }
@@ -625,6 +680,14 @@ export function renderProgress(container, onRerender) {
       </div>
     </div>
 
+    <section class="dash-card planning-next">
+      <h2 class="dash-card-title">Weekly review</h2>
+      <p>${weeklyReview(state.streak.activity).tasks} tasks completed in the last 7 days.</p>
+      <p class="subtle">Review unfinished tasks and adjust priorities for the coming week.</p>
+      <button type="button" class="btn btn-secondary" data-go-view="roadmap">Review tasks</button>
+      <h3>Recent focus sessions</h3>
+      ${(state.focusHistory || []).slice(0, 5).map(f => `<p>${esc(f.date)} · ${f.minutes} min · ${esc(f.title || "General focus")}</p>`).join("") || '<p class="subtle">No completed sessions yet.</p>'}
+    </section>
     <div class="progress-kpi-grid">
       <div class="dash-kpi-card">
         <div class="dash-kpi-icon">${ICON.checkSquare}</div>

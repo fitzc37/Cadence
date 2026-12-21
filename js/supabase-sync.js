@@ -257,12 +257,27 @@ export async function signUpWithEmail(email, password, nameOrProfile = "") {
   };
   saveState();
 
-  if (data?.access_token) {
-    await syncProfileToCloud(state.profile);
+  let sessionData = data;
+
+  // If signup didn't return a session token (e.g., race or setting nuance), try signing in immediately.
+  if (!sessionData?.access_token) {
+    try {
+      const loginData = await authRequest("token?grant_type=password", { email, password });
+      if (loginData?.access_token) {
+        sessionData = loginData;
+      }
+    } catch {
+      // Server-side email confirmation is likely still enabled in Supabase Auth settings.
+    }
   }
 
-  toast("Account created. Check email if confirmation is enabled.");
-  return data;
+  if (sessionData?.access_token) {
+    await syncProfileToCloud(state.profile);
+    toast("Account created — welcome to Cadence!");
+  } else {
+    toast("Account created. Confirm your email to continue.");
+  }
+  return sessionData;
 }
 
 export async function signInWithEmail(email, password) {

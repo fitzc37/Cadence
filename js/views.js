@@ -1,3 +1,5 @@
+import { openTaskDetails } from "./planning-ui.js";
+import { dueTasks, setTaskCompletion } from "./planning.js";
 import { buildAgendaCard, buildMiniPlannerCard, getDashboardMetrics, renderProgress, renderToday } from "./dashboard-views.js";
 import { LEGACY_KEY, STORAGE_KEY, TYPE_LABEL } from "./config.js";
 import { activeTrack, applyTheme, replaceState, saveState, state } from "./state.js";
@@ -132,6 +134,7 @@ function renderRoadmap(container) {
                           ).join("")}
                         </select>
                         <span class="badge">${TYPE_LABEL[t.type] || "Core"}</span>
+                        <button type="button" class="btn-ghost btn-sm" data-details="${t.id}">Details${t.details?.due ? " · " + esc(t.details.due) : ""}</button>
                         <button class="btn-ghost btn-sm" data-del="${t.id}" title="Remove task">Remove</button>
                       </div>
                     `;
@@ -300,11 +303,18 @@ function renderRoadmap(container) {
     };
   });
 
+  container.querySelectorAll("[data-details]").forEach(btn => {
+    btn.onclick = () => {
+      const task = track.tasks.find(t => t.id === btn.dataset.details);
+      if (task) openTaskDetails(track, task, renderApp);
+    };
+  });
+
   container.querySelectorAll("[data-check]").forEach((cb) => {
     cb.onchange = () => {
       const task = track.tasks.find((t) => t.id === cb.dataset.check);
       if (!task) return;
-      task.done = cb.checked;
+      setTaskCompletion(track, task, cb.checked);
       logDailyActivity({ tasksDelta: task.done ? 1 : -1 });
       trackEvent("task_toggled", { done: task.done, type: task.type });
       const segTasks = track.tasks.filter((t) => t.segment === task.segment);
@@ -839,7 +849,8 @@ function renderSettings(container) {
 
   document.getElementById("cloudPushBtn")?.addEventListener("click", async () => {
     try {
-      await pushStateToCloud();
+      if (!window.confirm("Replace the cloud workspace with this device's copy? Download a backup first if you need both versions.")) return;
+      await pushStateToCloud({ force: true });
       renderApp();
     } catch (err) {
       toast(err.message || "Cloud push failed.");
@@ -848,6 +859,7 @@ function renderSettings(container) {
 
   document.getElementById("cloudPullBtn")?.addEventListener("click", async () => {
     try {
+      if (!window.confirm("Replace this device's workspace with the cloud copy? Download a backup first if you need both versions.")) return;
       const ok = await pullStateFromCloud();
       if (ok) {
         applyTheme();
@@ -1019,6 +1031,14 @@ function renderCalendar(container) {
   }
 
   const selInfo = isDayActive(selectedKey);
+  const scheduled = dueTasks(state.tracks, selectedKey);
+  const plannedMinutes = scheduled.filter(x => !x.task.done).reduce((sum,x) => sum + x.minutes, 0);
+  const scheduleHtml = `<section class="card">
+    <h2 class="card-title">Due on ${esc(selectedKey)}</h2>
+    <p class="subtle">${plannedMinutes} minutes of unfinished work</p>
+    ${scheduled.map(({track,task,minutes}) => `<div class="day-note-row"><span>${esc(task.title)} ${task.done ? "· Complete" : ""}</span>
+      <button type="button" class="btn btn-secondary btn-sm" data-scheduled-track="${esc(track.id)}">${esc(track.title)} · ${minutes} min</button></div>`).join("") || '<p class="subtle">No tasks due on this date.</p>'}
+  </section>`;
 
   const calMetrics = getDashboardMetrics();
   container.innerHTML = `
@@ -1029,6 +1049,7 @@ function renderCalendar(container) {
       </div>
       <div style="margin-bottom:14px;">${buildMiniPlannerCard(calMonthOffset)}</div>
       <div>${buildAgendaCard(calMetrics)}</div>
+      ${scheduleHtml}
     </div>
 
     <div class="desktop-only">
@@ -1082,6 +1103,7 @@ function renderCalendar(container) {
       <div class="cal-grid">${cellsHtml}</div>
     </div>
 
+    ${scheduleHtml}
     <div class="card">
       <div class="card-header">
         <div class="card-title">12-Week Momentum Heatmap</div>
@@ -1118,6 +1140,13 @@ function renderCalendar(container) {
     </div>
   `;
 
+  container.querySelectorAll("[data-scheduled-track]").forEach(btn => {
+    btn.onclick = () => {
+      state.activeTrackId = btn.dataset.scheduledTrack;
+      state.activeView = "roadmap";
+      saveState(); renderApp();
+    };
+  });
   document.getElementById("miniCalPrev")?.addEventListener("click", () => { calMonthOffset--; renderApp(); });
   document.getElementById("miniCalNext")?.addEventListener("click", () => { calMonthOffset++; renderApp(); });
   container.querySelectorAll("[data-mini-day]").forEach((btn) => {
