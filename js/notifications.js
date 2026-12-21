@@ -86,7 +86,7 @@ export function runSmartReminderChecks() {
       if (isRewardCheckpoint(t, i) && list.length > 0 && isSegmentComplete(t, i) && t.rewards[i] && !t.claimed[i]) {
         pushNotification({
           title: `Unclaimed Reward — ${t.title}`,
-          body: `Segment ${i} is 100% done! Claim "${t.rewards[i]}" in Checkpoints & Rewards.`,
+          body: `Segment ${i} is 100% done! Claim "${t.rewards[i]}" in Habit tracker.`,
           dedupeKey: `reward_ready_${t.id}_${i}`,
           pushOs: false
         });
@@ -99,6 +99,10 @@ export function updateNotifBadges() {
   const unread = state.notifications.filter((n) => !n.read).length;
   const topBadge = document.getElementById("notifBadge");
   const navCount = document.getElementById("navNotifCount");
+  const topDot = document.getElementById("topbarNotifDot");
+  const mobDot = document.getElementById("mobileNotifDot");
   if (topBadge) topBadge.textContent = String(unread);
   if (navCount) navCount.textContent = String(unread);
+  if (topDot) topDot.classList.toggle("hidden", unread === 0);
+  if (mobDot) mobDot.classList.toggle("hidden", unread === 0);
 }

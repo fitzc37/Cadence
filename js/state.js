@@ -6,7 +6,7 @@ export const state = {
   userId: uid(),
   profile: { name: "", role: "", bio: "" },
   activeTrackId: null,
-  activeView: "roadmap",
+  activeView: "today",
   filter: "all",
   searchQuery: "",
   collapsedSegments: {},
@@ -66,7 +66,7 @@ export function validateAndNormalize(raw) {
       return {
         id: makeUniqueId(track.id),
         focusId: String(track.focusId || "custom").slice(0, 80),
-        title: track.title.trim().slice(0, 180) || "Untitled Track",
+        title: track.title.trim().slice(0, 180) || "Untitled Plan",
         startDate,
         durationWeeks,
         segmentWeeks,
@@ -93,7 +93,7 @@ export function validateAndNormalize(raw) {
   const rawAnalytics = raw.analytics && typeof raw.analytics === "object" ? raw.analytics : {};
   const rawStreak = raw.streak && typeof raw.streak === "object" ? raw.streak : {};
   const rawReminderPrefs = raw.reminderPrefs && typeof raw.reminderPrefs === "object" ? raw.reminderPrefs : {};
-  const allowedViews = ["roadmap", "calendar", "rewards", "notifications", "portfolio", "analytics", "settings"];
+  const allowedViews = ["today", "progress", "roadmap", "calendar", "rewards", "notifications", "portfolio", "analytics", "settings"];
   const allowedFilters = ["all", "current", "active", "done"];
   const safeTheme = raw.theme === "dark" ? "dark" : "light";
 
@@ -109,7 +109,7 @@ export function validateAndNormalize(raw) {
       role: String(rawProfile.role || "").slice(0, 160),
       bio: String(rawProfile.bio || "").slice(0, 2000)
     },
-    activeView: allowedViews.includes(raw.activeView) ? raw.activeView : "roadmap",
+    activeView: allowedViews.includes(raw.activeView) ? raw.activeView : "today",
     filter: allowedFilters.includes(raw.filter) ? raw.filter : "all",
     analytics: {
       ...state.analytics,

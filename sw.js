@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadence-shell-v8";
+const CACHE_NAME = "cadence-shell-v9";
 const ASSETS = [
   "./",
   "./index.html",
@@ -8,6 +8,7 @@ const ASSETS = [
   "./css/tokens.css",
   "./css/layout.css",
   "./css/components.css",
+  "./css/dashboard.css",
   "./css/utilities.css",
   "./css/calendar.css",
   "./css/experience.css",
@@ -23,6 +24,7 @@ const ASSETS = [
   "./js/tracker.js",
   "./js/ui-sounds.js",
   "./js/onboarding.js",
+  "./js/dashboard-views.js",
   "./js/views.js"
 ];
 

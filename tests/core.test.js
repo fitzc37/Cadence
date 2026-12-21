@@ -114,6 +114,6 @@ test("import validation normalizes IDs, bounds and invalid task types", () => {
   assert.equal(normalized.tracks[0].durationWeeks, 520);
   assert.equal(normalized.tracks[0].tasks[0].type, "core");
   assert.equal(normalized.tracks[0].tasks[0].segment, 260);
-  assert.equal(normalized.activeView, "roadmap");
+  assert.equal(normalized.activeView, "today");
   assert.equal(normalized.theme, "light");
 });

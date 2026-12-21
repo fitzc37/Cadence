@@ -1,47 +1,67 @@
-/* Design Tokens & Base Resets */
+/* Design Tokens & Base Resets — Cadence Productivity Design System */
 :root {
-  --bg: #faf9f6;
+  --bg: #f4f5f8;
   --surface: #ffffff;
-  --surface-2: #f3f2ee;
-  --ink: #141413;
-  --ink-muted: #5c5b57;
-  --ink-subtle: #8c8a84;
-  --line: #e4e2dc;
-  --line-strong: #cfccc4;
-  --accent: #1b4d3e;
-  --accent-hover: #143b30;
-  --accent-soft: #e8f0ed;
+  --surface-2: #eef0f6;
+  --surface-3: #e6e9f2;
+  --surface-dark: #1b1d29;
+  --surface-dark-2: #252838;
+  --ink: #161823;
+  --ink-muted: #5a6072;
+  --ink-subtle: #8b91a3;
+  --line: #e6e8f0;
+  --line-strong: #d5d8e4;
+  --accent: #3e52d3;
+  --accent-hover: #3244b8;
+  --accent-soft: #ebeeff;
+  --accent-lilac: #c6ceff;
+  --accent-bar-soft: #9aa8f2;
+  --success: #167a56;
+  --success-soft: #e2f5ec;
   --amber: #b45309;
   --amber-soft: #fef3c7;
   --danger: #b91c1c;
   --danger-soft: #fee2e2;
-  --radius: 10px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 1px 2px rgba(20, 20, 19, 0.04);
-  --shadow-md: 0 8px 24px rgba(20, 20, 19, 0.06);
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 22px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 1px 2px rgba(22, 24, 35, 0.04);
+  --shadow-md: 0 8px 24px rgba(22, 24, 35, 0.07);
+  --shadow-float: 0 14px 34px rgba(18, 20, 32, 0.28);
+  --font-sans: "Plus Jakarta Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
-  --font-mono: "JetBrains Mono", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --sidebar-w: 220px;
 }
 
 [data-theme="dark"] {
-  --bg: #111110;
-  --surface: #181817;
-  --surface-2: #222220;
-  --ink: #f4f3ef;
-  --ink-muted: #a6a49e;
-  --ink-subtle: #6e6c67;
-  --line: #2a2a27;
-  --line-strong: #3d3d39;
-  --accent: #3b826b;
-  --accent-hover: #4a967d;
-  --accent-soft: #1a2d27;
-  --amber: #d97706;
+  --bg: #0f1119;
+  --surface: #181a26;
+  --surface-2: #212433;
+  --surface-3: #2a2e40;
+  --surface-dark: #131520;
+  --surface-dark-2: #1d2030;
+  --ink: #f3f4f8;
+  --ink-muted: #a6adc4;
+  --ink-subtle: #707790;
+  --line: #272b3d;
+  --line-strong: #373c54;
+  --accent: #5e72f0;
+  --accent-hover: #7385f7;
+  --accent-soft: #222952;
+  --accent-lilac: #c6ceff;
+  --accent-bar-soft: #4e5fb8;
+  --success: #34d399;
+  --success-soft: #132f25;
+  --amber: #f59e0b;
   --amber-soft: #2e210e;
-  --danger: #ef4444;
+  --danger: #f87171;
   --danger-soft: #2f1414;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
-  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+  --shadow-float: 0 14px 34px rgba(0, 0, 0, 0.55);
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -53,6 +73,7 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
 }
 
 button, input, select, textarea { font: inherit; color: inherit; }
@@ -60,7 +81,7 @@ button { cursor: pointer; background: none; border: none; }
 input, select, textarea {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 9px 12px;
   width: 100%;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -71,3 +92,4 @@ input:focus, select:focus, textarea:focus, button:focus-visible {
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 textarea { resize: vertical; min-height: 76px; }
+svg { display: block; flex-shrink: 0; }

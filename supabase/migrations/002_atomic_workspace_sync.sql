@@ -1,8 +1,3 @@
--- Safe, transactional full-workspace sync for Cadence.
--- Apply after 001_cadence_schema.sql. Existing installations only need this migration.
-
--- 7. Atomic workspace sync. All data changes run in one transaction so a failed
--- request cannot erase a user's previous cloud backup.
 create or replace function public.sync_cadence_workspace(p_payload jsonb)
 returns jsonb
 language plpgsql

@@ -9,7 +9,7 @@ export const FOCUS_PRESETS = [
   { id: "business", title: "Business & Finance", desc: "Strategy, accounting & launch" },
   { id: "design", title: "Design & Creative", desc: "UI, portfolio pieces & craft" },
   { id: "law", title: "Law & Policy", desc: "Case law, briefs & mooting" },
-  { id: "fitness", title: "Health & Fitness", desc: "Training phases & habits" },
+  { id: "fitness", title: "Daily Habits & Routines", desc: "Consistency, focus & personal goals" },
   { id: "custom", title: "Something Else", desc: "Define your own path" }
 ];
 
@@ -25,7 +25,7 @@ export const STARTER_TASKS = {
     { title: "Sit certification practice exam & review gaps", type: "milestone" }
   ],
   swe: [
-    { title: "Review core data structures & problem solving", type: "core" },
+    { title: "Review project requirements and architecture", type: "core" },
     { title: "Set up Git workflow and automated formatting", type: "practice" },
     { title: "Design database schema and API contracts", type: "core" },
     { title: "Build and test a working CRUD feature", type: "practice" },
@@ -58,12 +58,12 @@ export const STARTER_TASKS = {
     { title: "Complete mock exam or oral submission prep", type: "milestone" }
   ],
   fitness: [
-    { title: "Record baseline metrics & set training split", type: "core" },
-    { title: "Complete 4 scheduled resistance sessions", type: "practice" },
-    { title: "Hit daily step & hydration target (6/7 days)", type: "practice" },
-    { title: "Check-in & adjust volume for next phase", type: "milestone" }
+    { title: "Complete a morning routine and review priorities", type: "core" },
+    { title: "Read 20 pages of a focused book", type: "practice" },
+    { title: "Plan tomorrow's top 3 priorities before closing", type: "practice" },
+    { title: "Review weekly goals and progress milestones", type: "milestone" }
   ]
 };
 
 export const PTS = { core: 10, practice: 20, milestone: 40 };
-export const TYPE_LABEL = { core: "Core Study", practice: "Practice / Lab", milestone: "Milestone" };
+export const TYPE_LABEL = { core: "Priority Task", practice: "Deep Work", milestone: "Milestone" };

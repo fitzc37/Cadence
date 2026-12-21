@@ -1,12 +1,12 @@
 {
-  "name": "Cadence — Structured Life & Objective Planner",
+  "name": "Cadence — Personal Productivity & Planning",
   "short_name": "Cadence",
-  "description": "Break long-term goals into focused segments with built-in reward checkpoints, offline support, and progress tracking.",
+  "description": "Organise your life, manage daily tasks, plan schedules, build consistent habits, track goals and maintain focus.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf9f6",
-  "theme_color": "#1b4d3e",
+  "background_color": "#f4f5f8",
+  "theme_color": "#3e52d3",
   "icons": [
     {
       "src": "./icons/icon-192.png",

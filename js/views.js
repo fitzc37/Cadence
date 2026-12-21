@@ -1,3 +1,4 @@
+import { buildAgendaCard, buildMiniPlannerCard, getDashboardMetrics, renderProgress, renderToday } from "./dashboard-views.js";
 import { LEGACY_KEY, STORAGE_KEY, TYPE_LABEL } from "./config.js";
 import { activeTrack, applyTheme, replaceState, saveState, state } from "./state.js";
 import { esc, getCurrentSegmentIndex, getSegmentCount, getSegmentDates, isRewardCheckpoint, isSegmentComplete, toast, trackStats, uid } from "./utils.js";
@@ -14,9 +15,24 @@ let editingTaskId = null;
 
 export function renderSidebar() {
   const p = state.profile;
-  document.getElementById("sideName").textContent = p.name || "Owner";
-  document.getElementById("sideRole").textContent = p.role || "Independent";
-  document.getElementById("sideAvatar").textContent = (p.name || "O").slice(0, 1).toUpperCase();
+  document.getElementById("sideName").textContent = p.name || "Your profile";
+  document.getElementById("sideRole").textContent = p.role || "Personal account";
+  document.getElementById("sideAvatar").textContent = (p.name || "U").slice(0, 1).toUpperCase();
+  const wsName = document.getElementById("workspaceName");
+  if (wsName) wsName.textContent = p.name ? `${p.name.split(" ")[0]}'s workspace` : "My workspace";
+  const viewNames = {
+    today: "Today",
+    calendar: "Calendar",
+    progress: "Progress",
+    roadmap: "Tasks",
+    rewards: "Habit tracker",
+    notifications: "Notifications",
+    portfolio: "Profile",
+    analytics: "Activity log",
+    settings: "Settings"
+  };
+  const bc = document.getElementById("breadcrumbView");
+  if (bc) bc.textContent = viewNames[state.activeView] || "Today";
   updateNotifBadges();
 
   document.querySelectorAll("[data-view]").forEach((btn) => {
@@ -183,8 +199,8 @@ function renderRoadmap(container) {
       <form class="adder-row" id="taskForm">
         <input id="taskTitle" placeholder="What needs to be completed?" required />
         <select id="taskType">
-          <option value="core">Core Study (10)</option>
-          <option value="practice">Practice / Lab (20)</option>
+          <option value="core">Priority Task (10)</option>
+          <option value="practice">Deep Work (20)</option>
           <option value="milestone">Milestone (40)</option>
         </select>
         <select id="taskSeg">
@@ -1014,11 +1030,22 @@ function renderCalendar(container) {
 
   const selInfo = isDayActive(selectedKey);
 
+  const calMetrics = getDashboardMetrics();
   container.innerHTML = `
+    <div class="mobile-only" style="margin-bottom:16px;">
+      <div style="margin-bottom:14px;">
+        <div class="page-eyebrow">Your schedule</div>
+        <h1 class="page-title">Calendar</h1>
+      </div>
+      <div style="margin-bottom:14px;">${buildMiniPlannerCard(calMonthOffset)}</div>
+      <div>${buildAgendaCard(calMetrics)}</div>
+    </div>
+
+    <div class="desktop-only">
     <div class="page-header">
       <div>
-        <div class="mono subtle" style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;">Consistency & Momentum</div>
-        <h1 class="page-title">Streak Calendar</h1>
+        <div class="page-eyebrow">Consistency &amp; Schedule</div>
+        <h1 class="page-title">Calendar</h1>
       </div>
       <div style="display:flex;gap:8px;align-items:center;">
         <button class="btn btn-secondary btn-sm" id="calPrev">← Prev</button>
@@ -1098,7 +1125,32 @@ function renderCalendar(container) {
       </div>
       <button class="btn btn-primary btn-sm" id="saveDayNoteBtn" style="margin-top:10px;">Save Note</button>
     </div>
+    </div>
   `;
+
+  document.getElementById("miniCalPrev")?.addEventListener("click", () => { calMonthOffset--; renderApp(); });
+  document.getElementById("miniCalNext")?.addEventListener("click", () => { calMonthOffset++; renderApp(); });
+  container.querySelectorAll("[data-mini-day]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (btn.classList.contains("other-month")) return;
+      state.streak.selectedDate = btn.dataset.miniDay;
+      saveState();
+      renderApp();
+    });
+  });
+  container.querySelectorAll("[data-quick-add]").forEach((btn) => {
+    btn.addEventListener("click", () => window.dispatchEvent(new CustomEvent("cadence:open-quick-task")));
+  });
+  container.querySelectorAll("[data-toggle-agenda]").forEach((row) => {
+    row.addEventListener("click", () => {
+      const task = calMetrics.track.tasks.find((t) => t.id === row.dataset.toggleAgenda);
+      if (!task) return;
+      task.done = !task.done;
+      logDailyActivity({ tasksDelta: task.done ? 1 : -1 });
+      saveState();
+      renderApp();
+    });
+  });
 
   document.getElementById("calPrev").onclick = () => { calMonthOffset--; renderApp(); };
   document.getElementById("calNext").onclick = () => { calMonthOffset++; renderApp(); };
@@ -1139,7 +1191,9 @@ export function renderApp() {
     main.classList.add("view-fade-in");
     lastRenderedView = state.activeView;
   }
-  if (state.activeView === "roadmap") renderRoadmap(main);
+  if (state.activeView === "today") renderToday(main, calMonthOffset, (next) => { calMonthOffset = next; }, renderApp);
+  else if (state.activeView === "progress") renderProgress(main, renderApp);
+  else if (state.activeView === "roadmap") renderRoadmap(main);
   else if (state.activeView === "calendar") renderCalendar(main);
   else if (state.activeView === "rewards") renderRewards(main);
   else if (state.activeView === "notifications") renderNotifications(main);

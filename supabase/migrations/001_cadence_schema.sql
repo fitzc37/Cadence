@@ -1,4 +1,4 @@
--- Cadence Supabase Backend Schema (PostgreSQL + RLS)
+-- Cadence Supabase Backend Schema
 create extension if not exists "pgcrypto";
 
 -- 1. Profiles (1-to-1 with auth.users)
@@ -53,7 +53,7 @@ create table if not exists public.segment_rewards (
   unique (track_id, segment_num)
 );
 
--- 5. Daily Streak & Activity Log
+-- 5. Daily Streak and Activity Log
 create table if not exists public.streak_days (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
