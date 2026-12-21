@@ -158,9 +158,12 @@ export function replaceState(next) {
   return true;
 }
 
-export function saveState() {
+export function saveState(opts = {}) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    if (!opts?.silentSync && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("cadence:state-saved"));
+    }
   } catch {
     toast("Could not save locally — check browser storage settings.");
   }

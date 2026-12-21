@@ -268,6 +268,14 @@ export async function signUpWithEmail(email, password, nameOrProfile = "") {
 export async function signInWithEmail(email, password) {
   const data = await authRequest("token?grant_type=password", { email, password });
   await hydrateProfileFromCloud(data?.user);
+  // If signing into a fresh/empty local workspace, automatically pull saved cloud plans & streak
+  if (!state.tracks?.length && navigator.onLine && isSupabaseConfigured()) {
+    try {
+      await pullStateFromCloud({ silent: true });
+    } catch {
+      // Non-fatal: new accounts may have zero cloud tracks yet.
+    }
+  }
   toast("Signed in to Cadence Cloud.");
   return data;
 }
@@ -355,10 +363,38 @@ function ensureCloudUuid(value) {
   throw new Error("This browser cannot create secure cloud IDs. Open Cadence over HTTPS or localhost.");
 }
 
-export async function pushStateToCloud() {
-  if (!isSupabaseConfigured()) return toast("Add your Supabase URL and publishable key in js/supabase-config.js first.");
+let autoSyncTimer = null;
+let syncInFlight = false;
+
+export function scheduleCloudAutoSync(delayMs = 2500) {
+  if (typeof window === "undefined") return;
+  if (!isSupabaseConfigured() || !navigator.onLine || !currentAuthUser()) return;
+  if (!state.tracks?.length) return;
+  clearTimeout(autoSyncTimer);
+  autoSyncTimer = setTimeout(() => {
+    if (syncInFlight || !navigator.onLine || !currentAuthUser() || !state.tracks?.length) return;
+    pushStateToCloud({ silent: true }).catch(() => {});
+  }, delayMs);
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("cadence:state-saved", () => scheduleCloudAutoSync(2500));
+  window.addEventListener("online", () => scheduleCloudAutoSync(1000));
+}
+
+export async function pushStateToCloud({ silent = false } = {}) {
+  if (!isSupabaseConfigured()) {
+    if (!silent) toast("Add your Supabase URL and publishable key in js/supabase-config.js first.");
+    return false;
+  }
   const user = currentAuthUser();
-  if (!user) return toast("Sign in first to push data to Supabase.");
+  if (!user) {
+    if (!silent) toast("Sign in first to push data to Supabase.");
+    return false;
+  }
+  if (syncInFlight) return false;
+  syncInFlight = true;
+  try {
 
   const idMap = new Map();
   const cloudTracks = state.tracks.map((track) => {
@@ -401,14 +437,24 @@ export async function pushStateToCloud() {
   state.tracks = cloudTracks;
   state.activeTrackId = cloudActiveTrackId;
   state.collapsedSegments = collapsed;
-  saveState();
-  toast("Workspace safely synced to Supabase.");
+    saveState({ silentSync: true });
+    if (!silent) toast("Workspace safely synced to Supabase.");
+    return true;
+  } finally {
+    syncInFlight = false;
+  }
 }
 
-export async function pullStateFromCloud() {
-  if (!isSupabaseConfigured()) return toast("Add your Supabase URL & anon key in js/supabase-config.js first.");
+export async function pullStateFromCloud({ silent = false } = {}) {
+  if (!isSupabaseConfigured()) {
+    if (!silent) toast("Add your Supabase URL & anon key in js/supabase-config.js first.");
+    return false;
+  }
   const user = currentAuthUser();
-  if (!user) return toast("Sign in first to pull data from Supabase.");
+  if (!user) {
+    if (!silent) toast("Sign in first to pull data from Supabase.");
+    return false;
+  }
 
   const [profiles, tracks, tasks, rewards, streakDays] = await Promise.all([
     restRequest("profiles", { query: `?id=eq.${user.id}` }),
@@ -418,7 +464,7 @@ export async function pullStateFromCloud() {
     restRequest("streak_days", { query: `?user_id=eq.${user.id}` }),
   ]);
 
-  if (!tracks?.length) return toast("No cloud tracks found yet for this account.");
+  if (!tracks?.length) { if (!silent) toast("No cloud tracks found yet for this account."); return false; }
 
   const prof = profiles?.[0];
   const activity = {};
@@ -485,8 +531,8 @@ export async function pullStateFromCloud() {
   };
 
   if (replaceState(nextState)) {
-    saveState();
-    toast("Pulled latest data from Supabase.");
+    saveState({ silentSync: true });
+    if (!silent) toast("Pulled latest data from Supabase.");
     return true;
   }
   return false;
