@@ -4,7 +4,10 @@ import { renderApp } from "./views.js";
 import { runSmartReminderChecks, updateNotifBadges, pushNotification } from "./notifications.js";
 import { flushAnalyticsQueue, recordSessionStart, trackEvent } from "./tracker.js";
 import { getCurrentSegmentIndex, getSegmentCount, toast, uid } from "./utils.js";
-import { ensureStreakState, logDailyActivity } from "./streak.js";
+import { STORAGE_KEY, LEGACY_KEY } from "./config.js";
+import { computeStreakStats, ensureStreakState, logDailyActivity } from "./streak.js";
+import { currentAuthUser, signOutCloud } from "./supabase-sync.js";
+import { GUEST_KEY, PERMISSIONS_KEY } from "./auth-gate.js";
 import { runEntryFlow } from "./auth-gate.js";
 import { playSound, soundsEnabled, toggleSounds } from "./ui-sounds.js";
 
@@ -194,6 +197,96 @@ quickForm?.addEventListener("submit", (e) => {
   toast("Task added to your plan.");
 });
 
+
+// 4c. Complete Sign-Out & Device Reset Modal
+const signOutModal = document.getElementById("signOutModal");
+const signOutAck = document.getElementById("signOutAckCheck");
+const confirmSignOutBtn = document.getElementById("confirmSignOutBtn");
+
+export function openSignOutModal() {
+  if (!signOutModal) return;
+  const totalPlans = state.tracks.length;
+  const completedTasks = state.tracks.reduce((sum, t) => sum + t.tasks.filter((x) => x.done).length, 0);
+  const streak = computeStreakStats().current;
+  const cloudUser = currentAuthUser();
+
+  const planEl = document.getElementById("soTrackCount");
+  const taskEl = document.getElementById("soTaskCount");
+  const streakEl = document.getElementById("soStreakCount");
+  const cloudText = document.getElementById("signOutCloudText");
+
+  if (planEl) planEl.textContent = String(totalPlans);
+  if (taskEl) taskEl.textContent = String(completedTasks);
+  if (streakEl) streakEl.textContent = `${streak}d`;
+  if (cloudText) {
+    cloudText.textContent = cloudUser
+      ? `Signed in as ${cloudUser.email || "your cloud account"}. Any changes already pushed to Cadence Cloud stay safely backed up.`
+      : "You're currently in a local-only workspace. Download a JSON backup before signing out if you want to restore it later.";
+  }
+
+  if (signOutAck) signOutAck.checked = false;
+  if (confirmSignOutBtn) {
+    confirmSignOutBtn.disabled = true;
+    confirmSignOutBtn.innerHTML = "<span>Sign out &amp; reset</span>";
+  }
+
+  setMobileMenu(false);
+  signOutModal.classList.remove("hidden");
+  setTimeout(() => document.getElementById("cancelSignOutBtn")?.focus(), 40);
+}
+
+function closeSignOutModal() {
+  signOutModal?.classList.add("hidden");
+}
+
+document.getElementById("sidebarSignOutBtn")?.addEventListener("click", openSignOutModal);
+document.getElementById("cancelSignOutBtn")?.addEventListener("click", closeSignOutModal);
+window.addEventListener("cadence:open-signout", openSignOutModal);
+
+signOutModal?.addEventListener("click", (e) => {
+  if (e.target === signOutModal) closeSignOutModal();
+});
+
+signOutAck?.addEventListener("change", () => {
+  if (confirmSignOutBtn) confirmSignOutBtn.disabled = !signOutAck.checked;
+});
+
+document.getElementById("signOutBackupBtn")?.addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cadence-backup.json";
+  a.click();
+  toast("Backup downloaded safely.");
+});
+
+confirmSignOutBtn?.addEventListener("click", async () => {
+  if (!signOutAck?.checked || confirmSignOutBtn.disabled) return;
+  confirmSignOutBtn.disabled = true;
+  confirmSignOutBtn.innerHTML = "<span>Signing out…</span>";
+
+  try {
+    await signOutCloud();
+  } catch {}
+
+  // Clear all local Cadence state so the next launch starts fresh like the first time
+  const keysToClear = [
+    STORAGE_KEY,
+    LEGACY_KEY,
+    GUEST_KEY,
+    PERMISSIONS_KEY,
+    "cadence_supabase_session_v1",
+    "cadence_ui_sounds_v1"
+  ];
+  for (const key of keysToClear) {
+    try { localStorage.removeItem(key); } catch {}
+  }
+
+  closeSignOutModal();
+  document.body.classList.add("is-signing-out");
+  setTimeout(() => location.reload(), 320);
+});
+
 // 5. Navigation and Global Controls
 initOnboarding(() => {
   runSmartReminderChecks();
@@ -284,9 +377,15 @@ menuToggle?.addEventListener("click", () => {
 
 // 5b. Keyboard Shortcuts
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !quickModal?.classList.contains("hidden")) {
-    closeQuickTaskModal();
-    return;
+  if (e.key === "Escape") {
+    if (!signOutModal?.classList.contains("hidden")) {
+      closeSignOutModal();
+      return;
+    }
+    if (!quickModal?.classList.contains("hidden")) {
+      closeQuickTaskModal();
+      return;
+    }
   }
   const tag = document.activeElement?.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;

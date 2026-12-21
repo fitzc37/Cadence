@@ -140,6 +140,13 @@
           </div>
         </button>
 
+        <button type="button" class="nav-item nav-item-signout" id="sidebarSignOutBtn" title="Sign out and reset this device">
+          <span class="nav-item-main">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Sign out</span>
+          </span>
+        </button>
+
         <!-- Preserved hidden controls for focus timer & sound sync compatibility -->
         <div class="hidden" aria-hidden="true">
           <button type="button" id="focusStartBtn">Start</button>
@@ -247,6 +254,51 @@
           <button type="submit" class="btn btn-primary">Add task</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Sign Out Confirmation Modal -->
+  <div id="signOutModal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="signOutTitle" aria-describedby="signOutDesc">
+    <div class="modal-card signout-card">
+      <div class="signout-icon-wrap" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+      </div>
+      <h3 class="signout-title" id="signOutTitle">Before you sign out</h3>
+      <p class="signout-desc" id="signOutDesc">
+        Signing out will reset Cadence on this device back to a fresh start. Your local <strong>tracks</strong>, <strong>tasks</strong>, <strong>daily streak</strong>, and <strong>unlocked rewards</strong> will be removed from this browser.
+      </p>
+
+      <div class="signout-stats" id="signOutStats" aria-label="Workspace data affected">
+        <div class="signout-stat"><strong id="soTrackCount">0</strong><span>Plans</span></div>
+        <div class="signout-stat"><strong id="soTaskCount">0</strong><span>Completed</span></div>
+        <div class="signout-stat"><strong id="soStreakCount">0d</strong><span>Streak</span></div>
+      </div>
+
+      <div class="signout-note" id="signOutCloudNote">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <span id="signOutCloudText">Tip: Save a backup file if you'd like to restore this workspace later.</span>
+      </div>
+
+      <button type="button" class="signout-backup-btn" id="signOutBackupBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span>Download JSON backup first</span>
+      </button>
+
+      <label class="signout-confirm-check" for="signOutAckCheck">
+        <input type="checkbox" id="signOutAckCheck" />
+        <span>I understand my local tracks and streak history on this device will be cleared.</span>
+      </label>
+
+      <div class="signout-actions">
+        <button type="button" class="btn btn-secondary" id="cancelSignOutBtn">Stay signed in</button>
+        <button type="button" class="btn btn-danger-solid" id="confirmSignOutBtn" disabled>
+          <span>Sign out &amp; reset</span>
+        </button>
+      </div>
     </div>
   </div>
 

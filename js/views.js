@@ -859,8 +859,7 @@ function renderSettings(container) {
   });
 
   document.getElementById("cloudSignOutBtn")?.addEventListener("click", () => {
-    signOutCloud();
-    renderApp();
+    window.dispatchEvent(new CustomEvent("cadence:open-signout"));
   });
 
   document.getElementById("saveProfile").onclick = () => {
