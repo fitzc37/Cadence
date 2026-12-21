@@ -1,8 +1,9 @@
-const CACHE_NAME = "cadence-shell-v10";
+const CACHE_NAME = "cadence-shell-v11";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
+  "./icons/icon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./css/tokens.css",

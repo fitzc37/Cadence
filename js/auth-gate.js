@@ -68,17 +68,19 @@ function renderSplash(root) {
       <div class="splash-content">
         <div class="splash-mark" aria-hidden="true">
           <svg class="splash-mark-svg" viewBox="0 0 88 88" fill="none">
-            <rect x="3" y="3" width="82" height="82" rx="24" stroke="url(#cadenceRingGrad)" stroke-width="1.5" class="splash-rect-draw" />
-            <text x="44" y="59" text-anchor="middle" fill="#e8d8b0" font-family="Instrument Serif, Georgia, serif" font-size="50">C</text>
             <defs>
-              <linearGradient id="cadenceRingGrad" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#e8d8b0" />
-                <stop offset="1" stop-color="#7fa88e" />
+              <linearGradient id="cadenceLogoBg" x1="0" y1="0" x2="88" y2="88" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#495fe0" />
+                <stop offset="100%" stop-color="#3042c0" />
               </linearGradient>
             </defs>
+            <rect x="2" y="2" width="84" height="84" rx="22" fill="url(#cadenceLogoBg)" />
+            <rect x="2" y="2" width="84" height="84" rx="22" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" class="splash-rect-draw" />
+            <g transform="translate(17 17) scale(2.25)">
+              <polyline class="splash-pulse-draw" points="22 12 18 12 15 21 9 3 6 12 2 12" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            </g>
           </svg>
           <span class="splash-mark-sheen"></span>
-          <span class="splash-mark-dot"></span>
         </div>
         <p class="splash-kicker">CADENCE PLANNER</p>
         <h1 class="splash-title">Make every moment <em>count.</em></h1>
@@ -160,7 +162,7 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
       <div class="auth-layout">
         <div class="auth-story">
           <div class="entry-brand">
-            <span class="entry-brand-mark" aria-hidden="true">C</span>
+            <span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
             <span>CADENCE</span>
           </div>
           <div class="auth-story-copy">
@@ -172,14 +174,14 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
           <div class="auth-orbit-art" aria-hidden="true">
             <span class="art-ring ring-a"></span>
             <span class="art-ring ring-b"></span>
-            <span class="art-core">C</span>
+            <span class="art-core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
           </div>
         </div>
 
         <div class="auth-panel-wrap">
           <div class="auth-panel">
             <div class="auth-mobile-brand">
-              <span class="entry-brand-mark" aria-hidden="true">C</span>
+              <span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
               <span>CADENCE</span>
             </div>
             <span class="entry-eyebrow">${isReset ? "ACCOUNT RECOVERY" : isSignup ? "WELCOME ABOARD" : "WELCOME BACK"}</span>
@@ -446,7 +448,7 @@ function showPermissions(root, onDone = null) {
       <div class="entry-glow entry-glow-b" aria-hidden="true"></div>
       <div class="permission-card">
         <div class="entry-brand permission-brand">
-          <span class="entry-brand-mark" aria-hidden="true">C</span>
+          <span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
           <span>CADENCE</span>
         </div>
         <span class="entry-eyebrow">SETUP</span>
