@@ -175,6 +175,18 @@ export function loadState() {
       saveState();
       return true;
     }
+    // Preserve profile, theme, and activeView even when no tracks exist yet (e.g. right after signup)
+    if (parsed && typeof parsed === "object") {
+      if (parsed.profile && typeof parsed.profile === "object") {
+        state.profile = {
+          name: String(parsed.profile.name || state.profile.name || "").slice(0, 120),
+          role: String(parsed.profile.role || state.profile.role || "").slice(0, 160),
+          bio: String(parsed.profile.bio || state.profile.bio || "").slice(0, 2000)
+        };
+      }
+      if (parsed.theme === "dark" || parsed.theme === "light") state.theme = parsed.theme;
+      if (parsed.activeView) state.activeView = "today";
+    }
   } catch {}
   return false;
 }

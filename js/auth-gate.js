@@ -198,6 +198,12 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
                 <label for="authName">Full name
                   <input id="authName" name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="80" required />
                 </label>
+                <label for="authRole">Role or main focus
+                  <input id="authRole" name="role" type="text" placeholder="e.g. Product Designer, Student, Founder" maxlength="100" />
+                </label>
+                <label for="authBio">Personal goal / commitment (optional)
+                  <input id="authBio" name="bio" type="text" placeholder="e.g. Stay consistent with deep work and daily goals" maxlength="200" />
+                </label>
               ` : ""}
 
               <label for="authEmail">Email address
@@ -284,6 +290,8 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
 
   root.querySelector("#guestEnter")?.addEventListener("click", () => {
     localStorage.setItem(GUEST_KEY, "true");
+    state.activeView = "today";
+    saveState();
     if (localStorage.getItem(PERMISSIONS_KEY) === "true" && onDone) {
       dismissGate(root).then(onDone);
     } else {
@@ -304,6 +312,8 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
     const password = String(fd.get("password") || "");
     const passwordConfirm = String(fd.get("passwordConfirm") || "");
     const name = String(fd.get("name") || "").trim();
+    const role = String(fd.get("role") || "").trim();
+    const bio = String(fd.get("bio") || "").trim();
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setAuthMessage(statusEl, "Please enter a valid email address.", "error");
@@ -372,7 +382,9 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
 
     try {
       if (isSignup) {
-        const result = await signUpWithEmail(email, password, name);
+        const result = await signUpWithEmail(email, password, { name, role, bio });
+        state.activeView = "today";
+        saveState();
         if (result?.access_token || currentAuthUser()) {
           localStorage.removeItem(GUEST_KEY);
           if (localStorage.getItem(PERMISSIONS_KEY) === "true" && onDone) {
@@ -391,6 +403,8 @@ function renderAuth(root, { message = "", messageKind = "error", mode = "signin"
         }
       } else {
         await signInWithEmail(email, password);
+        state.activeView = "today";
+        saveState();
         localStorage.removeItem(GUEST_KEY);
         if (localStorage.getItem(PERMISSIONS_KEY) === "true" && onDone) {
           await dismissGate(root);

@@ -62,6 +62,17 @@ export async function validateStoredSession() {
   const expiry = getTokenExpiry(session);
   const nowSec = Math.floor(Date.now() / 1000);
   if (!expiry || expiry > nowSec + 60) {
+    // Opportunistically hydrate missing profile fields from session metadata
+    const meta = session.user?.user_metadata || {};
+    if (!state.profile?.name && (meta.name || meta.display_name)) {
+      state.profile.name = String(meta.name || meta.display_name).trim();
+    }
+    if (!state.profile?.role && (meta.role || meta.role_title)) {
+      state.profile.role = String(meta.role || meta.role_title).trim();
+    }
+    if (!state.profile?.bio && meta.bio) {
+      state.profile.bio = String(meta.bio).trim();
+    }
     return { status: "valid", user: session.user || null };
   }
 
@@ -146,14 +157,117 @@ async function authRequest(path, body) {
   return data;
 }
 
-export async function signUpWithEmail(email, password, name = "") {
-  const data = await authRequest("signup", { email, password, data: { name } });
+/** Sync profile attributes directly to Supabase `profiles` table (non-blocking helper). */
+export async function syncProfileToCloud(profile = {}) {
+  const user = currentAuthUser();
+  if (!user || !isSupabaseConfigured() || !navigator.onLine) return false;
+  const cleanName = String(profile.name || state.profile?.name || "").trim().slice(0, 120);
+  const cleanRole = String(profile.role || state.profile?.role || "").trim().slice(0, 160);
+  const cleanBio = String(profile.bio || state.profile?.bio || "").trim().slice(0, 2000);
+  if (!cleanName && !cleanRole && !cleanBio) return false;
+  try {
+    await restRequest("profiles", {
+      method: "POST",
+      query: "?on_conflict=id",
+      prefer: "resolution=merge-duplicates,return=minimal",
+      body: {
+        id: user.id,
+        display_name: cleanName || "Owner",
+        role_title: cleanRole || "Independent",
+        bio: cleanBio,
+        theme: state.theme || "light"
+      }
+    });
+    return true;
+  } catch {
+    // Non-fatal if profiles table policy/row isn't ready yet; user_metadata is still saved.
+    return false;
+  }
+}
+
+/** Hydrate local state.profile from Supabase user_metadata and profiles row. */
+export async function hydrateProfileFromCloud(user = null) {
+  const activeUser = user || currentAuthUser();
+  const meta = activeUser?.user_metadata || {};
+  const metaName = String(meta.name || meta.display_name || "").trim();
+  const metaRole = String(meta.role || meta.role_title || "").trim();
+  const metaBio = String(meta.bio || "").trim();
+
+  const isDefaultName = (v) => !v || v === "Owner" || v === "Your profile";
+  const isDefaultRole = (v) => !v || v === "Independent" || v === "Personal account";
+
+  if (!isDefaultName(metaName)) state.profile.name = metaName;
+  if (!isDefaultRole(metaRole)) state.profile.role = metaRole;
+  if (metaBio) state.profile.bio = metaBio;
+
+  let shouldPushMeta = false;
+  if (activeUser && isSupabaseConfigured() && navigator.onLine) {
+    try {
+      const rows = await restRequest("profiles", { query: `?id=eq.${activeUser.id}&select=display_name,role_title,bio` });
+      const prof = rows?.[0];
+      const dbName = String(prof?.display_name || "").trim();
+      const dbRole = String(prof?.role_title || "").trim();
+      const dbBio = String(prof?.bio || "").trim();
+
+      // Only let DB values replace metadata if DB has a real (non-default) value
+      if (!isDefaultName(dbName)) state.profile.name = dbName;
+      else if (!isDefaultName(metaName)) shouldPushMeta = true;
+
+      if (!isDefaultRole(dbRole)) state.profile.role = dbRole;
+      else if (!isDefaultRole(metaRole)) shouldPushMeta = true;
+
+      if (dbBio) state.profile.bio = dbBio;
+      else if (metaBio) shouldPushMeta = true;
+
+      if (shouldPushMeta || !prof) {
+        await syncProfileToCloud(state.profile);
+      }
+    } catch {
+      // Keep metadata values if profile table query fails offline or before first sync.
+    }
+  }
+  saveState();
+}
+
+export async function signUpWithEmail(email, password, nameOrProfile = "") {
+  const profile = typeof nameOrProfile === "object" && nameOrProfile !== null
+    ? nameOrProfile
+    : { name: String(nameOrProfile || "") };
+  const cleanName = String(profile.name || "").trim().slice(0, 120);
+  const cleanRole = String(profile.role || "").trim().slice(0, 160);
+  const cleanBio = String(profile.bio || "").trim().slice(0, 2000);
+
+  const data = await authRequest("signup", {
+    email,
+    password,
+    data: {
+      name: cleanName,
+      display_name: cleanName,
+      role: cleanRole,
+      role_title: cleanRole,
+      bio: cleanBio
+    }
+  });
+
+  // Immediately update local app profile so user doesn't need to visit Settings
+  state.profile = {
+    name: cleanName || state.profile.name || "",
+    role: cleanRole || state.profile.role || "",
+    bio: cleanBio || state.profile.bio || ""
+  };
+  saveState();
+
+  if (data?.access_token) {
+    await syncProfileToCloud(state.profile);
+  }
+
   toast("Account created. Check email if confirmation is enabled.");
   return data;
 }
 
 export async function signInWithEmail(email, password) {
   const data = await authRequest("token?grant_type=password", { email, password });
+  await hydrateProfileFromCloud(data?.user);
   toast("Signed in to Cadence Cloud.");
   return data;
 }

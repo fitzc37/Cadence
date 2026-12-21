@@ -3,6 +3,7 @@ import { state, saveState } from "./state.js";
 import { esc, getFirstRewardCheckpoint, isValidDateKey, localDateKey, toast, uid } from "./utils.js";
 import { trackEvent } from "./tracker.js";
 import { playSound } from "./ui-sounds.js";
+import { currentAuthUser, syncProfileToCloud } from "./supabase-sync.js";
 
 let onbStep = 0;
 let onbIsAddingTrack = false;
@@ -268,15 +269,18 @@ function finalizeOnboarding() {
 
   if (!onbIsAddingTrack) {
     state.profile = {
-      name: (onbDraft.name || "Owner").trim(),
-      role: (onbDraft.role || "Independent").trim(),
-      bio: (onbDraft.bio || "Focused on deliberate, consistent progress.").trim()
+      name: (onbDraft.name || state.profile.name || "Owner").trim(),
+      role: (onbDraft.role || state.profile.role || "Independent").trim(),
+      bio: (onbDraft.bio || state.profile.bio || "Focused on deliberate, consistent progress.").trim()
     };
+    if (currentAuthUser()) {
+      syncProfileToCloud(state.profile).catch(() => {});
+    }
   }
 
   state.tracks.push(newTrack);
   state.activeTrackId = newTrack.id;
-  state.activeView = "roadmap";
+  state.activeView = "today";
   saveState();
   trackEvent("track_created", { title, segCount, seeded: onbDraft.seedTasks });
 
