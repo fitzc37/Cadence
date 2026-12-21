@@ -365,10 +365,33 @@ function ensureCloudUuid(value) {
 
 let autoSyncTimer = null;
 let syncInFlight = false;
+let cloudSyncStatus = { state: "idle", at: null, message: "" };
+
+export function getCloudSyncStatus() {
+  return { ...cloudSyncStatus };
+}
+
+function emitSyncStatus(nextState, message = "") {
+  cloudSyncStatus = {
+    state: nextState,
+    at: nextState === "synced" ? Date.now() : cloudSyncStatus.at,
+    message: String(message || "")
+  };
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new CustomEvent("cadence:sync-status", { detail: { ...cloudSyncStatus } }));
+  }
+}
 
 export function scheduleCloudAutoSync(delayMs = 2500) {
   if (typeof window === "undefined") return;
-  if (!isSupabaseConfigured() || !navigator.onLine || !currentAuthUser()) return;
+  if (!navigator.onLine) {
+    emitSyncStatus("offline", "You're offline. Changes are saved locally.");
+    return;
+  }
+  if (!isSupabaseConfigured() || !currentAuthUser()) {
+    emitSyncStatus("local", "Local-only workspace.");
+    return;
+  }
   if (!state.tracks?.length) return;
   clearTimeout(autoSyncTimer);
   autoSyncTimer = setTimeout(() => {
@@ -379,7 +402,16 @@ export function scheduleCloudAutoSync(delayMs = 2500) {
 
 if (typeof window !== "undefined") {
   window.addEventListener("cadence:state-saved", () => scheduleCloudAutoSync(2500));
-  window.addEventListener("online", () => scheduleCloudAutoSync(1000));
+  window.addEventListener("online", () => {
+    if (!isSupabaseConfigured() || !currentAuthUser()) {
+      emitSyncStatus("local", "Local-only workspace.");
+      return;
+    }
+    scheduleCloudAutoSync(1000);
+  });
+  window.addEventListener("offline", () => {
+    emitSyncStatus("offline", "You're offline. Changes are saved locally.");
+  });
 }
 
 export async function pushStateToCloud({ silent = false } = {}) {
@@ -392,8 +424,14 @@ export async function pushStateToCloud({ silent = false } = {}) {
     if (!silent) toast("Sign in first to push data to Supabase.");
     return false;
   }
+  if (!navigator.onLine) {
+    emitSyncStatus("offline", "You're offline. Changes are saved locally.");
+    if (!silent) toast("You're offline. Changes stay saved on this device.");
+    return false;
+  }
   if (syncInFlight) return false;
   syncInFlight = true;
+  emitSyncStatus("syncing", "Syncing to Cadence Cloud…");
   try {
 
   const idMap = new Map();
@@ -438,8 +476,15 @@ export async function pushStateToCloud({ silent = false } = {}) {
   state.activeTrackId = cloudActiveTrackId;
   state.collapsedSegments = collapsed;
     saveState({ silentSync: true });
+    emitSyncStatus("synced", "All changes synced to Cadence Cloud.");
     if (!silent) toast("Workspace safely synced to Supabase.");
     return true;
+  } catch (err) {
+    emitSyncStatus(
+      navigator.onLine ? "error" : "offline",
+      err?.message || "Cloud sync failed."
+    );
+    throw err;
   } finally {
     syncInFlight = false;
   }
@@ -532,6 +577,7 @@ export async function pullStateFromCloud({ silent = false } = {}) {
 
   if (replaceState(nextState)) {
     saveState({ silentSync: true });
+    emitSyncStatus("synced", "Pulled latest changes from Cadence Cloud.");
     if (!silent) toast("Pulled latest data from Supabase.");
     return true;
   }

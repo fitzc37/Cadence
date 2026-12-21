@@ -6,7 +6,7 @@ import { flushAnalyticsQueue, recordSessionStart, trackEvent } from "./tracker.j
 import { getCurrentSegmentIndex, getSegmentCount, toast, uid } from "./utils.js";
 import { STORAGE_KEY, LEGACY_KEY } from "./config.js";
 import { computeStreakStats, ensureStreakState, logDailyActivity } from "./streak.js";
-import { currentAuthUser, signOutCloud } from "./supabase-sync.js";
+import { currentAuthUser, getCloudSyncStatus, isSupabaseConfigured, pushStateToCloud, signOutCloud } from "./supabase-sync.js";
 import { GUEST_KEY, PERMISSIONS_KEY } from "./auth-gate.js";
 import { runEntryFlow } from "./auth-gate.js";
 import { playSound, soundsEnabled, toggleSounds } from "./ui-sounds.js";
@@ -37,23 +37,94 @@ installBtn?.addEventListener("click", async () => {
   deferredInstallPrompt = null;
 });
 
-// 3. Online / Offline Status sync
-function syncNetworkPill() {
+// 3. Online / Offline & Live Cloud Sync Status Pill
+function formatSyncTime(ts) {
+  if (!ts) return "";
+  try {
+    return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return "";
+  }
+}
+
+function syncNetworkPill(detailOverride = null) {
   const online = navigator.onLine;
   const sidePill = document.getElementById("netStatusPill");
+  const sideLabel = document.getElementById("netStatusLabel");
   const mobPill = document.getElementById("mobileNetPill");
+  const user = currentAuthUser();
+  const cloudReady = isSupabaseConfigured() && Boolean(user);
+  const status = detailOverride || getCloudSyncStatus();
+
+  let label = "Local only";
+  let title = "Saved on this device. Sign in to sync with Cadence Cloud.";
+  let stateClass = "is-local";
+  let clickable = false;
+
+  if (!online) {
+    label = "Offline";
+    title = "Offline mode — changes are saved locally and sync when you reconnect.";
+    stateClass = "offline";
+  } else if (cloudReady) {
+    clickable = true;
+    if (status.state === "syncing") {
+      label = "Syncing…";
+      title = "Syncing your workspace to Cadence Cloud…";
+      stateClass = "is-syncing";
+      clickable = false;
+    } else if (status.state === "error") {
+      label = "Retry sync";
+      title = status.message ? `Sync failed: ${status.message}. Click to retry.` : "Sync failed. Click to retry.";
+      stateClass = "is-error";
+    } else if (status.state === "synced") {
+      const t = formatSyncTime(status.at);
+      label = "Synced";
+      title = t ? `Last synced at ${t}. Click to sync now.` : "All changes synced. Click to sync now.";
+      stateClass = "is-synced";
+    } else {
+      label = "Synced";
+      title = "Connected to Cadence Cloud. Click to sync now.";
+      stateClass = "is-synced";
+    }
+  }
+
   if (sidePill) {
-    sidePill.textContent = online ? "Online" : "Offline";
-    sidePill.classList.toggle("offline", !online);
+    sidePill.classList.remove("offline", "is-syncing", "is-synced", "is-error", "is-local", "is-clickable");
+    sidePill.classList.add(stateClass);
+    if (clickable) sidePill.classList.add("is-clickable");
+    sidePill.title = title;
+    sidePill.setAttribute("aria-label", `${label}. ${title}`);
+    if (sideLabel) sideLabel.textContent = label;
+    else sidePill.textContent = label;
   }
   if (mobPill) {
-    mobPill.textContent = online ? "Online" : "Offline";
+    mobPill.textContent = label;
     mobPill.classList.toggle("offline", !online);
   }
-  if (online) flushAnalyticsQueue();
+  if (online && !detailOverride) flushAnalyticsQueue();
 }
-window.addEventListener("online", syncNetworkPill);
-window.addEventListener("offline", syncNetworkPill);
+
+document.getElementById("netStatusPill")?.addEventListener("click", async () => {
+  if (!navigator.onLine) {
+    toast("You're offline. Changes stay saved on this device.");
+    return;
+  }
+  if (!isSupabaseConfigured() || !currentAuthUser()) {
+    toast("Sign in from Settings to enable cloud sync.");
+    return;
+  }
+  const st = getCloudSyncStatus();
+  if (st.state === "syncing") return;
+  try {
+    await pushStateToCloud({ silent: false });
+  } catch (err) {
+    toast(err?.message || "Could not sync right now. Try again.");
+  }
+});
+
+window.addEventListener("cadence:sync-status", (e) => syncNetworkPill(e.detail));
+window.addEventListener("online", () => syncNetworkPill());
+window.addEventListener("offline", () => syncNetworkPill());
 
 // 4. Focus Timer (synced to sidebar + Today Daily routines card)
 let focusSeconds = 25 * 60;
@@ -287,6 +358,54 @@ confirmSignOutBtn?.addEventListener("click", async () => {
   setTimeout(() => location.reload(), 320);
 });
 
+
+// 4d. Delete Plan Confirmation Modal
+const deleteTrackModal = document.getElementById("deleteTrackModal");
+const confirmDeleteTrackBtn = document.getElementById("confirmDeleteTrackBtn");
+let pendingDeleteTrackId = null;
+
+function openDeleteTrackModal(trackId) {
+  const track = state.tracks.find((t) => t.id === trackId);
+  if (!track || !deleteTrackModal) return;
+  pendingDeleteTrackId = track.id;
+  const nameEl = document.getElementById("deleteTrackName");
+  const countEl = document.getElementById("deleteTrackTaskCount");
+  const taskCount = track.tasks?.length || 0;
+  if (nameEl) nameEl.textContent = track.title || "this plan";
+  if (countEl) countEl.textContent = `${taskCount} ${taskCount === 1 ? "task" : "tasks"}`;
+  deleteTrackModal.classList.remove("hidden");
+  setTimeout(() => document.getElementById("cancelDeleteTrackBtn")?.focus(), 40);
+}
+
+function closeDeleteTrackModal() {
+  pendingDeleteTrackId = null;
+  deleteTrackModal?.classList.add("hidden");
+}
+
+window.addEventListener("cadence:open-delete-track", (e) => {
+  openDeleteTrackModal(e.detail?.trackId);
+});
+document.getElementById("cancelDeleteTrackBtn")?.addEventListener("click", closeDeleteTrackModal);
+deleteTrackModal?.addEventListener("click", (e) => {
+  if (e.target === deleteTrackModal) closeDeleteTrackModal();
+});
+confirmDeleteTrackBtn?.addEventListener("click", () => {
+  if (!pendingDeleteTrackId) return;
+  if (state.tracks.length <= 1) {
+    closeDeleteTrackModal();
+    toast("You need at least one track. Create another first.");
+    return;
+  }
+  state.tracks = state.tracks.filter((t) => t.id !== pendingDeleteTrackId);
+  if (!state.tracks.some((t) => t.id === state.activeTrackId)) {
+    state.activeTrackId = state.tracks[0].id;
+  }
+  closeDeleteTrackModal();
+  saveState();
+  renderApp();
+  toast("Plan deleted.");
+});
+
 // 5. Navigation and Global Controls
 initOnboarding(() => {
   runSmartReminderChecks();
@@ -378,6 +497,10 @@ menuToggle?.addEventListener("click", () => {
 // 5b. Keyboard Shortcuts
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") {
+    if (!deleteTrackModal?.classList.contains("hidden")) {
+      closeDeleteTrackModal();
+      return;
+    }
     if (!signOutModal?.classList.contains("hidden")) {
       closeSignOutModal();
       return;

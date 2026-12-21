@@ -888,12 +888,7 @@ function renderSettings(container) {
 
   document.getElementById("deleteTrack").onclick = () => {
     if (state.tracks.length <= 1) return toast("You need at least one track. Create another first.");
-    if (!confirm(`Delete "${track.title}"?`)) return;
-    state.tracks = state.tracks.filter((t) => t.id !== track.id);
-    state.activeTrackId = state.tracks[0].id;
-    saveState();
-    renderApp();
-    toast("Track deleted.");
+    window.dispatchEvent(new CustomEvent("cadence:open-delete-track", { detail: { trackId: track.id } }));
   };
 
   document.getElementById("exportJson").onclick = () => {
@@ -967,11 +962,7 @@ function renderSettings(container) {
   });
 
   document.getElementById("resetAll").onclick = () => {
-    if (!confirm("Erase this device's local workspace and sign out? Your Supabase cloud copy, if any, will remain unchanged.")) return;
-    for (const key of [STORAGE_KEY, LEGACY_KEY, "cadence_supabase_session_v1", GUEST_KEY, PERMISSIONS_KEY]) {
-      localStorage.removeItem(key);
-    }
-    location.reload();
+    window.dispatchEvent(new CustomEvent("cadence:open-signout"));
   };
 }
 

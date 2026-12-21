@@ -46,16 +46,58 @@
   gap: 6px;
 }
 .status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-family: var(--font-mono);
   font-size: 10.5px;
-  padding: 2px 8px;
+  font-weight: 500;
+  padding: 3px 9px;
+  border: 1px solid transparent;
   border-radius: var(--radius-pill);
   background: var(--success-soft);
   color: var(--success);
+  cursor: default;
+  transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+}
+.status-pill.is-clickable {
+  cursor: pointer;
+}
+.status-pill.is-clickable:hover {
+  border-color: currentColor;
+}
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
 }
 .status-pill.offline {
   background: var(--amber-soft);
   color: var(--amber);
+}
+.status-pill.is-syncing {
+  background: var(--accent-soft, #ebeeff);
+  color: var(--accent, #3e52d3);
+}
+.status-pill.is-syncing .status-dot {
+  animation: cadencePulseDot 1.1s ease-in-out infinite;
+}
+.status-pill.is-error {
+  background: var(--danger-soft, #fceae8);
+  color: var(--danger, #b42318);
+}
+.status-pill.is-local {
+  background: var(--surface-subtle, #eef0f4);
+  color: var(--ink-subtle, #667085);
+}
+.delete-track-card .signout-desc {
+  margin-bottom: 18px;
+}
+@keyframes cadencePulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
 }
 
 /* Brand mark matching Figma cobalt rounded-square pulse */
@@ -573,6 +615,9 @@ body.is-signing-out {
   #mainView.view-fade-in .dash-card,
   .modal-overlay:not(.hidden),
   .modal-overlay:not(.hidden) .modal-card {
+    animation: none !important;
+  }
+  .status-pill.is-syncing .status-dot {
     animation: none !important;
   }
   body.is-signing-out {
