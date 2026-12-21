@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadence-shell-v9";
+const CACHE_NAME = "cadence-shell-v10";
 const ASSETS = [
   "./",
   "./index.html",
@@ -56,6 +56,22 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("./index.html"))
+    );
+    return;
+  }
+
+  const isCodeAsset = /\.(html|css|js|webmanifest)$/i.test(url.pathname);
+  if (isCodeAsset) {
+    event.respondWith(
+      fetch(event.request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(event.request))
     );
     return;
   }

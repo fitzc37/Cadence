@@ -322,14 +322,21 @@ function bootCadence() {
   renderFocusClock();
   recordSessionStart();
 
-  if (loadState()) {
-    document.getElementById("app").classList.remove("hidden");
+  const hasExisting = loadState();
+  if (hasExisting) {
+    document.getElementById("app")?.classList.remove("hidden");
     runSmartReminderChecks();
     updateNotifBadges();
     renderApp();
     renderFocusClock();
   } else {
+    document.getElementById("app")?.classList.add("hidden");
     startOnboarding(false);
+  }
+  const gate = document.getElementById("entryGate");
+  if (gate && !gate.classList.contains("hidden")) {
+    gate.classList.add("hidden");
+    gate.innerHTML = "";
   }
 }
 

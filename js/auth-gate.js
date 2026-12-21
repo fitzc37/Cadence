@@ -39,11 +39,13 @@ function gateRoot() {
 }
 
 async function dismissGate(root) {
-  const duration = prefersReducedMotion() ? 40 : 320;
+  const duration = prefersReducedMotion() ? 40 : 280;
+  root.style.pointerEvents = "none";
   root.classList.add("is-leaving");
   await wait(duration);
   root.classList.add("hidden");
   root.classList.remove("is-leaving");
+  root.style.pointerEvents = "";
   root.innerHTML = "";
 }
 
@@ -557,31 +559,41 @@ export async function runEntryFlow() {
   renderSplash(root);
 
   const startedAt = Date.now();
-  const minSplashMs = prefersReducedMotion() ? 250 : 1250;
+  const minSplashMs = prefersReducedMotion() ? 300 : 3000;
 
-
-
-  // Step 1: Load local workspace metadata without overwriting existing data
-  setSplashProgress(root, 0.35, "Checking local workspace");
+  // Step 1: Load local workspace metadata immediately without blocking UI
+  setSplashProgress(root, 0.25, "Checking local workspace");
   const hasWorkspace = loadState();
 
+  // Smoothly advance loader progress bar across the 3-second window
+  let progressTimer = null;
+  const barUpdate = () => {
+    const frac = Math.min(0.92, (Date.now() - startedAt) / minSplashMs);
+    if (frac >= 0.72) {
+      setSplashProgress(root, frac, "Preparing your dashboard");
+    } else if (frac >= 0.38) {
+      setSplashProgress(root, frac, "Checking session");
+    } else {
+      setSplashProgress(root, Math.max(0.25, frac), "Checking local workspace");
+    }
+  };
+  progressTimer = setInterval(barUpdate, 80);
 
-
-  // Step 2: Validate / refresh any stored Supabase session
-  setSplashProgress(root, 0.68, "Checking session");
-  let sessionResult = { status: "none", user: null };
+  // Step 2: Validate stored Supabase session in parallel with a tight cap so it never stalls entry
+  let sessionResult = { status: currentAuthUser() ? "offline" : "none", user: currentAuthUser() };
   try {
     sessionResult = await Promise.race([
       validateStoredSession(),
-      wait(4000).then(() => ({ status: currentAuthUser() ? "offline" : "none", user: currentAuthUser() }))
+      wait(Math.max(400, minSplashMs - 400)).then(() => ({
+        status: currentAuthUser() ? "offline" : "none",
+        user: currentAuthUser()
+      }))
     ]);
   } catch {
     sessionResult = { status: "none", user: null };
   }
 
-
-
-  // Keep Notification preference aligned with browser reality if already granted/denied
+  // Keep Notification preference aligned with browser reality
   if (hasWorkspace && "Notification" in window) {
     if (Notification.permission === "denied" && state.reminderPrefs?.browserEnabled) {
       state.reminderPrefs.browserEnabled = false;
@@ -589,23 +601,24 @@ export async function runEntryFlow() {
     }
   }
 
-
-
-  // Step 3: Finish brief intentional welcome transition
-  setSplashProgress(root, 1, "Ready");
+  // Step 3: Wait out remaining splash duration cleanly for exact 3s experience
   const elapsed = Date.now() - startedAt;
   if (elapsed < minSplashMs) {
     await wait(minSplashMs - elapsed);
   }
+  clearInterval(progressTimer);
 
   const hasAccount = sessionResult.status === "valid" || sessionResult.status === "offline";
   const isGuest = localStorage.getItem(GUEST_KEY) === "true";
   const seenPermissions = localStorage.getItem(PERMISSIONS_KEY) === "true";
-  setSplashProgress(root, 1, "Welcome back!");
-  
-  
+  setSplashProgress(root, 1, hasAccount || isGuest ? "Welcome back!" : "Ready");
+
   // Returning authenticated user or guest who already completed permissions onboarding
   if ((hasAccount || isGuest) && seenPermissions) {
+    // Pre-reveal app shell underneath so fade-out never shows a blank flash or requires refresh
+    if (hasWorkspace) {
+      document.getElementById("app")?.classList.remove("hidden");
+    }
     await dismissGate(root);
     return;
   }
