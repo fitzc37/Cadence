@@ -1,5 +1,4 @@
-/* Cadence Today Dashboard, Progress & Mobile Views — Figma Reference Fidelity */
-
+/* Cadence Today Dashboard, Progress & Mobile Views */
 .today-header {
   display: flex;
   align-items: flex-end;
@@ -49,7 +48,8 @@
   transform: translateY(-1px);
 }
 
-/* Desktop 2-column grid matching 1440px reference */
+
+/* Desktop 2-column grid */
 .today-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 324px;
