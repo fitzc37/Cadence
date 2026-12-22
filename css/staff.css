@@ -15,3 +15,10 @@ form{display:grid;gap:14px;max-width:460px;margin-top:20px}label{display:grid;ga
 .detail-link{background:transparent;color:var(--accent);padding:4px 0;font-size:12px;text-decoration:underline;box-shadow:none!important}
 dialog{border:1px solid var(--line);border-radius:20px;padding:24px;max-width:min(500px,92vw);color:#20243b;box-shadow:0 20px 60px #20243b33}
 dialog::backdrop{background:#20243b66}dialog dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:14px}dialog dt{color:var(--muted)}dialog dd{margin:0;overflow-wrap:anywhere}
+
+.studio-header-actions{display:flex;align-items:center;gap:10px}
+.studio-header-actions #signout{margin:0;padding:8px 12px}
+.live-panel .metrics{margin:14px 0}
+.live-panel .metric{background:#f6f7ff;box-shadow:none}
+.live-panel .muted{margin-bottom:0}
+@media(max-width:560px){.studio-header-actions .secure{display:none}.live-panel .panel-head{align-items:start;flex-wrap:wrap}}

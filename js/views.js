@@ -1,3 +1,4 @@
+import { updateGuestAccount } from "./supabase-sync.js";
 import { openTaskDetails } from "./planning-ui.js";
 import { dueTasks, setTaskCompletion } from "./planning.js";
 import { buildAgendaCard, buildMiniPlannerCard, getDashboardMetrics, renderProgress, renderToday } from "./dashboard-views.js";
@@ -709,10 +710,19 @@ function renderSettings(container) {
       <div class="card-header">
         <div><div class="card-title">Your account</div>
         <p class="subtle">Keep your plans available on your other devices.</p></div>
-        <span class="badge ${cloudUser ? "badge-accent" : ""}">${cloudUser ? "Signed in" : "This device only"}</span>
+        <span class="badge ${cloudUser ? "badge-accent" : ""}">${cloudUser?.is_anonymous ? "Guest" : cloudUser ? "Signed in" : "This device only"}</span>
       </div>
-      ${!cloudConfigured ? '<p class="subtle">Account sign-in is currently unavailable.</p>' : cloudUser ? `
+      ${!cloudConfigured ? '<p class="subtle">Account sign-in is currently unavailable.</p>' : cloudUser?.is_anonymous || (cloudUser?.email && !cloudUser?.email_confirmed_at && cloudUser?.is_anonymous !== false) ? `
+        <p>Your guest workspace is linked to this browser. Add an email to keep access on other devices.</p>
+        <form id="guest-link-form" class="form-grid">
+          <div class="field"><label for="guest-link-email">Email address</label><input id="guest-link-email" type="email" autocomplete="email" required></div>
+          <button class="btn btn-primary">Link email</button>
+        </form>
+        <p id="guest-link-status" role="status"></p>
+        <button class="btn btn-ghost" id="cloudSignOutBtn">Sign out</button>
+      ` : cloudUser ? `
         <p>Signed in as <strong>${esc(cloudUser.email || "your account")}</strong></p>
+        ${cloudUser.email && cloudUser.is_anonymous === false ? `<form id="account-password-form" class="form-grid"><div class="field"><label for="account-password">Set or change password</label><input id="account-password" type="password" minlength="8" autocomplete="new-password" required></div><button class="btn btn-secondary">Save password</button></form><p id="guest-link-status" role="status"></p>` : ""}
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
           <button class="btn btn-secondary" id="cloudPushBtn">Save this device’s copy</button>
           <button class="btn btn-secondary" id="cloudPullBtn">Load account copy</button>
@@ -721,7 +731,7 @@ function renderSettings(container) {
         <p class="subtle">Saving or loading a copy can replace changes. Make a backup first.</p>
       ` : `
         <p class="subtle">You can keep using this device without an account.</p>
-        <button class="btn btn-primary" id="openAuthScreenBtn">Continue with Google</button>
+        <button class="btn btn-primary" id="openAuthScreenBtn">Sign in or create account</button>
       `}
     </div>
         <div class="card">
@@ -796,6 +806,34 @@ function renderSettings(container) {
     </div>
   `;
 
+
+  document.getElementById("guest-link-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    const status = document.getElementById("guest-link-status");
+    button.disabled = true;
+    try {
+      const user = await updateGuestAccount({ email: document.getElementById("guest-link-email").value.trim() });
+      if (user.is_anonymous === false && user.email_confirmed_at) {
+        renderApp();
+        return;
+      }
+      status.textContent = "Check your email to confirm the link. Then return to Settings to set your password.";
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  document.getElementById("account-password-form")?.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector("button");
+    const status = document.getElementById("guest-link-status");
+    button.disabled = true;
+    try {
+      await updateGuestAccount({ password: document.getElementById("account-password").value });
+      event.target.reset();
+      status.textContent = "Password saved.";
+    } catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
 
   document.getElementById("cloudSignInBtn")?.addEventListener("click", async () => {
     const email = document.getElementById("cloudEmail").value.trim();

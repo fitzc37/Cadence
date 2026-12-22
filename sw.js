@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadence-shell-v16";
+const CACHE_NAME = "cadence-shell-v17";
 const ASSETS = [
   "./",
   "./index.html",
@@ -18,6 +18,7 @@ const ASSETS = [
   "./js/app.js",
   "./js/auth-gate.js",
   "./js/google-auth.js",
+  "./js/visit-presence.js",
   "./js/config.js",
   "./js/utils.js",
   "./js/state.js",
@@ -53,7 +54,7 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (url.pathname.endsWith("/staff.html") || url.pathname.endsWith("/staff-console.js") || url.pathname.endsWith("/staff.css")) return;
+  if (url.pathname.endsWith("/staff.html") || url.pathname.endsWith("/staff-console.js") || url.pathname.endsWith("/staff.css") || url.pathname.endsWith("/staff-dashboard.js")) return;
   if (event.request.mode === "navigate") {
     event.respondWith(
       fetch(event.request)

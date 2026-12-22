@@ -187,7 +187,7 @@ export function loadState() {
     if (!raw) return false;
     const parsed = JSON.parse(raw);
     if (replaceState(parsed)) {
-      saveState();
+      saveState({ silentSync: true });
       return true;
     }
     // Preserve profile, theme, and activeView even when no tracks exist yet (e.g. right after signup)

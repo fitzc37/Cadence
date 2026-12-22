@@ -877,3 +877,11 @@
 }
 
 .permission-symbol svg { width: 21px; height: 21px; }
+
+.auth-mode-switch{display:flex;gap:6px;margin:12px 0 18px;padding:4px;border:1px solid var(--border,#dce1ef);border-radius:12px}
+.auth-mode-switch button{flex:1;border:0;background:transparent;color:inherit;padding:9px;border-radius:8px;cursor:pointer;font:inherit;font-weight:600}
+.auth-mode-switch button[aria-pressed="true"]{background:#4357cd;color:white}
+.auth-form textarea{width:100%;font:inherit;border:1px solid #c9cfe2;border-radius:10px;padding:10px;resize:vertical}
+#local-entry[hidden]{display:none}
+.auth-reset{justify-self:end;background:transparent;border:0;color:#1b4d3e;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
+.auth-panel-wrap{min-width:0}

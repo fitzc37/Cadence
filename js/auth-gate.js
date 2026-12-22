@@ -3,9 +3,11 @@ import {
   currentAuthUser,
   isSupabaseConfigured,
   resetPasswordForEmail,
+  signInAnonymously,
   signInWithEmail,
   signUpWithEmail,
-  validateStoredSession
+  validateStoredSession,
+  updateGuestAccount
 } from "./supabase-sync.js";
 import { loadState, saveState, state } from "./state.js";
 
@@ -140,47 +142,149 @@ function setAuthMessage(el, text, kind = "error") {
   }
 }
 
-function renderGoogleEntry(root, {message="",onDone=null}={}) {
-  root.innerHTML = `
-    <section class="entry-screen auth-screen" aria-label="Cadence account access">
-      <div class="entry-glow entry-glow-a" aria-hidden="true"></div>
-      <div class="entry-glow entry-glow-b" aria-hidden="true"></div>
-      <div class="auth-layout">
-        <div class="auth-story">
-          <div class="entry-brand"><span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="22 12 18 12 15 3 9 21 6 12 2 12"/></svg></span><span>CADENCE</span></div>
-          <div class="auth-story-copy"><span class="entry-eyebrow">STRUCTURED PROGRESS</span><h1>Make every<br>moment <em>count.</em></h1><p>Build your goals, track your progress, and access your workspace.</p></div>
-          <div class="auth-orbit-art" aria-hidden="true"><span class="art-ring ring-a"></span><span class="art-ring ring-b"></span></div>
+function renderAuth(root, { mode = "signin", message = "", onDone = null } = {}) {
+  let signup = mode === "signup";
+  function draw() {
+    root.innerHTML = `
+      <section class="entry-screen auth-screen" aria-label="Cadence account access">
+        <div class="entry-glow entry-glow-a" aria-hidden="true"></div>
+        <div class="entry-glow entry-glow-b" aria-hidden="true"></div>
+        <div class="auth-layout">
+          <div class="auth-story">
+            <div class="entry-brand"><span class="entry-brand-mark" aria-hidden="true">∿</span><span>CADENCE</span></div>
+            <div class="auth-story-copy"><span class="entry-eyebrow">STRUCTURED PROGRESS</span><h1>Make every<br>moment <em>count.</em></h1><p>Build your goals, track your progress, and access your workspace.</p></div>
+            <div class="auth-orbit-art" aria-hidden="true"><span class="art-ring ring-a"></span><span class="art-ring ring-b"></span></div>
+          </div>
+          <div class="auth-panel-wrap"><div class="auth-panel">
+            <span class="entry-eyebrow">WELCOME TO CADENCE</span>
+            <h2>${signup ? "Create an account" : "Sign in"}</h2>
+            <div class="auth-mode-switch" aria-label="Account options">
+              <button type="button" data-auth-mode="signin" aria-pressed="${!signup}">Sign in</button>
+              <button type="button" data-auth-mode="signup" aria-pressed="${signup}">Create account</button>
+            </div>
+            <form id="email-entry-form" class="auth-form">
+              ${signup ? `<label for="entry-name">Name<input id="entry-name" name="name" autocomplete="name" maxlength="120" required></label>
+              <label for="entry-role">Role or title<input id="entry-role" name="role" maxlength="160"></label>
+              <label for="entry-bio">Why this matters to you<textarea id="entry-bio" name="bio" maxlength="2000" rows="2"></textarea></label>` : ""}
+              <label for="entry-email">Email address<input id="entry-email" name="email" type="email" autocomplete="email" required></label>
+              ${passwordField({id:"entry-password", name:"password", label:"Password", autocomplete:signup ? "new-password" : "current-password", placeholder:"Enter password", minLength:signup ? 8 : 0})}
+              ${signup ? "" : '<button type="button" class="auth-reset" id="entry-reset">Forgot password?</button>'}
+              <p class="auth-message" id="entry-message" role="status"></p>
+              <button type="submit" class="entry-primary">${signup ? "Create account" : "Sign in"} <span aria-hidden="true">→</span></button>
+            </form>
+            <div class="auth-divider"><span>OR</span></div>
+            <button type="button" class="entry-guest" id="google-entry">Continue with Google</button>
+            <button type="button" class="entry-guest" id="guest-entry">Continue as Guest</button>
+            <button type="button" class="entry-guest" id="local-entry" hidden>Continue on this device only</button>
+            <p class="auth-footnote">Guests can enter without an email. Keep this browser to retain guest access. <a href="./privacy.html" target="_blank" rel="noopener">Privacy &amp; support</a> · <a href="./staff.html">Cadence Studio</a></p>
+          </div></div>
         </div>
-        <div class="auth-panel-wrap"><div class="auth-panel">
-          <span class="entry-eyebrow">WELCOME TO CADENCE</span>
-          <h2>Sign in with Google</h2>
-          <p class="auth-panel-sub">Enter your email to continue. Google will verify your account. Staff accounts open Studio automatically.</p>
-          <form id="google-entry-form" class="auth-form">
-            <label for="google-email">Email address<input id="google-email" type="email" autocomplete="email" placeholder="you@gmail.com" required></label>
-            <p class="auth-message" id="google-message" role="status"></p>
-            <button type="submit" class="entry-primary">Continue with Google <span aria-hidden="true">→</span></button>
-          </form>
-          <div class="auth-divider"><span>OR</span></div>
-          <button class="entry-guest" type="button" id="google-guest">Continue as Guest</button>
-          <p class="auth-footnote">Google securely handles your sign-in. <a href="./privacy.html" target="_blank" rel="noopener">Privacy &amp; support</a></p>
-        </div></div>
-      </div>
-    </section>`;
-  root.querySelector("#google-entry-form").addEventListener("submit", async event=>{
-    event.preventDefault();
-    const button=event.currentTarget.querySelector("button"); button.disabled=true;
-    try { await startGoogleSignIn(root.querySelector("#google-email").value); }
-    catch (error) { setAuthMessage(root.querySelector("#google-message"),error.message || "Unable to start Google sign-in."); button.disabled=false; }
-  });
-  root.querySelector("#google-guest").addEventListener("click",()=>{
-    localStorage.setItem(GUEST_KEY,"true");state.activeView="today";saveState();
-    if(localStorage.getItem(PERMISSIONS_KEY)==="true" && onDone) dismissGate(root).then(onDone);
-    else showPermissions(root,onDone);
-  });
-  if(message) setAuthMessage(root.querySelector("#google-message"),message,"info");
+      </section>`;
+    const status = root.querySelector("#entry-message");
+    if (localStorage.getItem(GUEST_KEY) === "true") root.querySelector("#local-entry").hidden = false;
+    const finish = async () => {
+      state.activeView = "today";
+      saveState();
+      if (localStorage.getItem(PERMISSIONS_KEY) === "true") {
+        await dismissGate(root);
+        onDone?.();
+      } else showPermissions(root, onDone);
+    };
+    root.querySelectorAll("[data-auth-mode]").forEach(button => button.addEventListener("click", () => {
+      signup = button.dataset.authMode === "signup";
+      draw();
+    }));
+    bindPasswordToggles(root);
+    root.querySelector("#email-entry-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      const button = event.currentTarget.querySelector("[type=submit]");
+      button.disabled = true;
+      try {
+        const result = signup
+          ? await signUpWithEmail(String(form.get("email")).trim(), String(form.get("password")), {
+            name: form.get("name"), role: form.get("role"), bio: form.get("bio")
+          })
+          : await signInWithEmail(String(form.get("email")).trim(), String(form.get("password")));
+        if (!result.access_token) {
+          setAuthMessage(status, "Check your email to confirm your account, then sign in.", "info");
+          return;
+        }
+        localStorage.removeItem(GUEST_KEY);
+        await finish();
+      } catch (error) { setAuthMessage(status, error.message || "Account access failed."); }
+      finally { button.disabled = false; }
+    });
+    root.querySelector("#entry-reset")?.addEventListener("click", async event => {
+      const email = root.querySelector("#entry-email");
+      if (!email.reportValidity()) return;
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await resetPasswordForEmail(email.value.trim());
+        setAuthMessage(status, "If the address is registered, a recovery email will arrive shortly.", "info");
+      } catch (error) { setAuthMessage(status, error.message); }
+      finally { button.disabled = false; }
+    });
+    root.querySelector("#google-entry").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try { await startGoogleSignIn(root.querySelector("#entry-email").value); }
+      catch (error) { setAuthMessage(status, error.message); button.disabled = false; }
+    });
+    root.querySelector("#guest-entry").addEventListener("click", async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+      try {
+        await signInAnonymously();
+        localStorage.setItem(GUEST_KEY, "true");
+        localStorage.removeItem("cadence_local_guest_v1");
+        await finish();
+      } catch (error) {
+        setAuthMessage(status, "Cloud guest access is unavailable. You can continue on this device only.");
+        root.querySelector("#local-entry").hidden = false;
+        button.disabled = false;
+      }
+    });
+    root.querySelector("#local-entry").addEventListener("click", async () => {
+      localStorage.setItem(GUEST_KEY, "true");
+      localStorage.setItem("cadence_local_guest_v1", "true");
+      await finish();
+    });
+    if (message) setAuthMessage(status, message, "info");
+  }
+  draw();
 }
 
-function renderAuth(root, options = {}) { return renderGoogleEntry(root, options); }
+export function showPasswordRecovery() {
+  const root = gateRoot();
+  root.classList.remove("hidden", "is-leaving");
+  root.innerHTML = `
+    <section class="entry-screen auth-screen"><div class="auth-panel">
+      <span class="entry-eyebrow">ACCOUNT RECOVERY</span><h2>Set a new password</h2>
+      <form id="recovery-form" class="auth-form">
+        ${passwordField({id:"recovery-password", name:"password", label:"New password", autocomplete:"new-password", placeholder:"At least 8 characters"})}
+        <p id="recovery-status" class="auth-message" role="status"></p>
+        <button class="entry-primary" type="submit">Save password</button>
+      </form>
+    </div></section>`;
+  bindPasswordToggles(root);
+  return new Promise(resolve => {
+    root.querySelector("#recovery-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = event.currentTarget.querySelector("[type=submit]");
+      button.disabled = true;
+      try {
+        await updateGuestAccount({ password: root.querySelector("#recovery-password").value });
+        await dismissGate(root);
+        resolve();
+      } catch (error) {
+        setAuthMessage(root.querySelector("#recovery-status"), error.message);
+        button.disabled = false;
+      }
+    });
+  });
+}
 
 async function showPermissions(root, onDone = null) {
   const supported = "Notification" in window && window.isSecureContext;
@@ -278,7 +382,7 @@ export async function runEntryFlow() {
   renderSplash(root);
 
   const startedAt = Date.now();
-  const minSplashMs = prefersReducedMotion() ? 300 : 3000;
+  const minSplashMs = prefersReducedMotion() ? 150 : 700;
 
   // Step 1: Load local workspace metadata immediately without blocking UI
   setSplashProgress(root, 0.25, "Checking local workspace");
@@ -303,7 +407,7 @@ export async function runEntryFlow() {
   try {
     sessionResult = await Promise.race([
       validateStoredSession(),
-      wait(Math.max(400, minSplashMs - 400)).then(() => ({
+      wait(Math.max(1200, minSplashMs)).then(() => ({
         status: currentAuthUser() ? "offline" : "none",
         user: currentAuthUser()
       }))
@@ -328,7 +432,8 @@ export async function runEntryFlow() {
   clearInterval(progressTimer);
 
   const hasAccount = sessionResult.status === "valid" || sessionResult.status === "offline";
-  const isGuest = localStorage.getItem(GUEST_KEY) === "true";
+  const isGuest = localStorage.getItem(GUEST_KEY) === "true" &&
+    (Boolean(currentAuthUser()) || localStorage.getItem("cadence_local_guest_v1") === "true");
   const seenPermissions = localStorage.getItem(PERMISSIONS_KEY) === "true";
   setSplashProgress(root, 1, hasAccount || isGuest ? "Welcome back!" : "Ready");
 

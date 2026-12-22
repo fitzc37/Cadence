@@ -4,15 +4,16 @@ import { initDashboard } from "./staff-dashboard.js";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./supabase-config.js";
 
 const el = id => document.getElementById(id);
-let session = null, factorId = null, role = null;
+let session = null, role = null, refreshing = false;
 const status = message => { el("status").textContent = message; };
 function screen(name) {
   for (const id of ["login","console"]) el(id).hidden = id !== name;
   el("signout").hidden = !session;
 }
 async function request(path, body, method = "POST", token = session?.access_token) {
+  if (token) token = await getSupabaseAccessToken();
   const res = await fetch(SUPABASE_URL + path, {
-    method, headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json",
+    signal: AbortSignal.timeout(15000), method, headers: { apikey: SUPABASE_ANON_KEY, "Content-Type": "application/json",
       ...(token ? { Authorization: "Bearer " + token } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) })
   });
@@ -33,23 +34,63 @@ function row(container, text) {
   const item = document.createElement("div");
   item.className = "row"; item.textContent = text; container.append(item);
 }
+async function loadPresence() {
+  const data = await rpc("cadence_staff_presence");
+  el("presence-guests").textContent = new Intl.NumberFormat().format(data.guests);
+  el("presence-active").textContent = new Intl.NumberFormat().format(data.active_15m);
+  el("presence-visitors").textContent = new Intl.NumberFormat().format(data.visitors_30d);
+  el("live-status").textContent = "Updated " + new Date().toLocaleTimeString();
+}
 async function loadConsole() {
-  const stats = await rpc("cadence_staff_overview");
+  const [stats, staff, audit] = await Promise.all([
+    rpc("cadence_staff_overview"),
+    rpc("cadence_staff_list"),
+    role === "developer" ? rpc("cadence_staff_audit") : Promise.resolve([])
+  ]);
   el("role-label").textContent = role + " workspace";
   el("identity").textContent = session.user?.email || "Signed in";
-  await renderDashboard(role, stats);
-  const staff = await rpc("cadence_staff_list");
   el("directory").replaceChildren();
   staff.forEach(s => row(el("directory"), s.email + " · " + s.role));
   el("manage").hidden = el("audit-section").hidden = role !== "developer";
-  if (role === "developer") {
-    const audit = await rpc("cadence_staff_audit");
-    el("audit").replaceChildren();
-    audit.forEach(a => row(el("audit"), a.created_at + " · " + a.action + " · " + a.target_id));
-  }
+  el("audit").replaceChildren();
+  audit.forEach(a => row(el("audit"), a.created_at + " · " + a.action + " · " + a.target_id));
   screen("console");
+  await Promise.all([
+    renderDashboard(role, stats),
+    loadPresence().catch(() => { el("live-status").textContent = "Presence unavailable. Apply migration 010."; })
+  ]);
 }
-el("google-staff-login").addEventListener("click", run(async () => startGoogleSignIn()));
+async function refreshLive() {
+  if (!session || document.hidden || refreshing) return;
+  refreshing = true;
+  try { await loadPresence(); }
+  catch { el("live-status").textContent = "Live updates unavailable. Retrying automatically."; }
+  finally { refreshing = false; }
+}
+setInterval(refreshLive, 30000);
+async function refreshSummary() {
+  if (!session || document.hidden || refreshing) return;
+  refreshing = true;
+  try {
+    const stats = await rpc("cadence_staff_overview");
+    await renderDashboard(role, stats, { refresh: true });
+  } catch { el("live-status").textContent = "Summary update unavailable. Retrying automatically."; }
+  finally { refreshing = false; }
+}
+setInterval(refreshSummary, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshLive(); });
+el("refresh-studio").addEventListener("click", run(async () => {
+  if (!session || refreshing) return;
+  refreshing = true;
+  el("refresh-studio").disabled = true;
+  try { await loadConsole(); }
+  finally { refreshing = false; el("refresh-studio").disabled = false; }
+}));
+el("google-staff-login").addEventListener("click", run(async () => {
+  el("google-staff-login").disabled = true;
+  try { await startGoogleSignIn(); }
+  finally { el("google-staff-login").disabled = false; }
+}));
 async function restoreStaff() {
   try {
     const token = await getSupabaseAccessToken();

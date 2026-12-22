@@ -157,6 +157,50 @@ async function authRequest(path, body) {
   return data;
 }
 
+// Anonymous sessions have their own user ID and can sync under the same owner policies.
+export async function signInAnonymously() {
+  if (!isSupabaseConfigured()) throw new Error("Guest cloud access is not configured.");
+  const existing = currentAuthUser();
+  if (existing?.is_anonymous && await getSupabaseAccessToken()) return existing;
+  const data = await authRequest("signup", { data: {} });
+  if (!data.access_token || !data.user) throw new Error("Guest cloud access is unavailable.");
+  return data.user;
+}
+
+export async function updateGuestAccount(attributes) {
+  const token = await getSupabaseAccessToken();
+  if (!token || !currentAuthUser()?.is_anonymous && !currentAuthUser()?.email) {
+    throw new Error("Start a cloud guest session first.");
+  }
+  const redirect = typeof location !== "undefined" ? location.origin + location.pathname : "";
+  const res = await fetch(SUPABASE_URL + "/auth/v1/user?redirect_to=" + encodeURIComponent(redirect), {
+    method: "PUT", headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(attributes)
+  });
+  const data = await readResponse(res);
+  if (!res.ok) throw new Error(data.msg || data.message || data.error_description || "Could not update account.");
+  const session = getSession();
+  if (session) setSession({ ...session, user: data.user || data });
+  return data.user || data;
+}
+
+// Supabase email confirmation links can return an implicit session in the URL fragment.
+export async function completeEmailSession() {
+  if (typeof location === "undefined") return;
+  const params = new URLSearchParams(location.hash.slice(1));
+  const token = params.get("access_token"), refresh = params.get("refresh_token");
+  if (!token || !refresh) return;
+  history.replaceState(null, "", location.pathname + location.search);
+  const res = await fetch(SUPABASE_URL + "/auth/v1/user", {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: "Bearer " + token }
+  });
+  const user = await readResponse(res);
+  if (!res.ok || !user.id) throw new Error("This confirmation link has expired. Please sign in again.");
+  setSession({ access_token: token, refresh_token: refresh, expires_at: Number(params.get("expires_at")) || undefined, user });
+  await hydrateProfileFromCloud(user);
+  return params.get("type") === "recovery";
+}
+
 /** Sync profile attributes directly to Supabase `profiles` table (non-blocking helper). */
 export async function syncProfileToCloud(profile = {}) {
   const user = currentAuthUser();
@@ -226,7 +270,7 @@ export async function hydrateProfileFromCloud(user = null) {
       // Keep metadata values if profile table query fails offline or before first sync.
     }
   }
-  saveState();
+  saveState({ silentSync: true });
 }
 
 export async function signUpWithEmail(email, password, nameOrProfile = "") {
@@ -237,7 +281,8 @@ export async function signUpWithEmail(email, password, nameOrProfile = "") {
   const cleanRole = String(profile.role || "").trim().slice(0, 160);
   const cleanBio = String(profile.bio || "").trim().slice(0, 2000);
 
-  const data = await authRequest("signup", {
+  const redirect = typeof location !== "undefined" ? location.origin + location.pathname : "";
+  const data = await authRequest("signup?redirect_to=" + encodeURIComponent(redirect), {
     email,
     password,
     data: {

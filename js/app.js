@@ -1,3 +1,5 @@
+import { startVisitPresence } from "./visit-presence.js";
+import { completeEmailSession } from "./supabase-sync.js";
 import { completeGoogleSignIn } from "./google-auth.js";
 import { applyTheme, activeTrack, loadState, saveState, state } from "./state.js";
 import { initOnboarding, startOnboarding } from "./onboarding.js";
@@ -9,7 +11,7 @@ import { STORAGE_KEY, LEGACY_KEY } from "./config.js";
 import { computeStreakStats, ensureStreakState, logDailyActivity } from "./streak.js";
 import { currentAuthUser, getCloudSyncStatus, isSupabaseConfigured, pushStateToCloud, signOutCloud } from "./supabase-sync.js";
 import { GUEST_KEY, PERMISSIONS_KEY } from "./auth-gate.js";
-import { runEntryFlow } from "./auth-gate.js";
+import { runEntryFlow, showPasswordRecovery } from "./auth-gate.js";
 import { playSound, soundsEnabled, toggleSounds } from "./ui-sounds.js";
 
 // 1. Register Offline Service Worker
@@ -335,7 +337,9 @@ export function openSignOutModal() {
   if (taskEl) taskEl.textContent = String(completedTasks);
   if (streakEl) streakEl.textContent = `${streak}d`;
   if (cloudText) {
-    cloudText.textContent = cloudUser
+    cloudText.textContent = cloudUser?.is_anonymous
+      ? "This guest account is tied to this browser. Signing out can permanently remove your access. Link an email in Settings first."
+      : cloudUser
       ? `Signed in as ${cloudUser.email || "your cloud account"}. Any changes already pushed to Cadence Cloud stay safely backed up.`
       : "You're currently in a local-only workspace. Download a JSON backup before signing out if you want to restore it later.";
   }
@@ -390,6 +394,7 @@ confirmSignOutBtn?.addEventListener("click", async () => {
     STORAGE_KEY,
     LEGACY_KEY,
     GUEST_KEY,
+    "cadence_local_guest_v1",
     PERMISSIONS_KEY,
     "cadence_supabase_session_v1",
     "cadence_ui_sounds_v1",
@@ -584,6 +589,7 @@ document.addEventListener("keydown", (e) => {
 
 // 6. Entry flow and app boot. Preserves all existing workspace data.
 function bootCadence() {
+  startVisitPresence();
   ensureStreakState();
   applyTheme();
   syncNetworkPill();
@@ -609,7 +615,12 @@ function bootCadence() {
   }
 }
 
-completeGoogleSignIn().catch(error => { alert(error.message); }).then(() => runEntryFlow()).then(bootCadence).catch((error) => {
+// Restore the local workspace before an OAuth or email callback updates the profile.
+loadState();
+completeEmailSession().then(async recovery => {
+  if (recovery) await showPasswordRecovery();
+  await completeGoogleSignIn();
+}).catch(error => { alert(error.message); }).then(() => runEntryFlow()).then(bootCadence).catch((error) => {
   console.error("Cadence entry flow failed:", error);
   const gate = document.getElementById("entryGate");
   if (gate) {
