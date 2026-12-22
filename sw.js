@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadence-shell-v17";
+const CACHE_NAME = "cadence-shell-v18";
 const ASSETS = [
   "./",
   "./index.html",
@@ -16,6 +16,7 @@ const ASSETS = [
   "./css/calendar.css",
   "./css/experience.css",
   "./js/app.js",
+  "./js/app-updates.js",
   "./js/auth-gate.js",
   "./js/google-auth.js",
   "./js/visit-presence.js",
@@ -37,14 +38,19 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
   );
+});
+
+self.addEventListener("message", event => {
+  if (event.data?.type === "CADENCE_ACTIVATE") self.skipWaiting();
+  if (event.data?.type === "CADENCE_VERSION") event.ports[0]?.postMessage({ version: CACHE_NAME });
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("cadence-shell-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -102,6 +108,20 @@ self.addEventListener("fetch", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
+  if (event.notification.data?.type === "cadence-app-update") {
+    event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(async clients => {
+      const app = clients.find(client => {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin && (url.pathname.endsWith("/") || url.pathname.endsWith("/index.html"));
+      });
+      if (app) {
+        app.postMessage({ type: "CADENCE_UPDATE_OPEN" });
+        return app.focus();
+      }
+      return self.clients.openWindow("./index.html?update=1");
+    }));
+    return;
+  }
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {

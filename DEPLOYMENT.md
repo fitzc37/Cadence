@@ -6,3 +6,7 @@
 4. Run `npm test` and `npm run build`, then deploy the generated `dist/` directory.
 
 Guests receive a Supabase user ID without an email. Their workspace can sync while the browser retains its session. Link an email in Settings before signing out or changing devices. Studio refreshes presence every 30 seconds and its summary every two minutes while visible. Staff access remains restricted to verified Google staff sessions.
+
+## Update notifications
+
+For each release, increment the cache name in `sw.js` so browsers detect the new worker. Open Cadence tabs check for updates on return and hourly. Users can apply a ready update from the in-app banner. Devices with Cadence notifications enabled also receive a notification while the app is open. Background delivery to closed apps requires Web Push subscriptions and a server-side sender.

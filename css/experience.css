@@ -885,3 +885,10 @@
 #local-entry[hidden]{display:none}
 .auth-reset{justify-self:end;background:transparent;border:0;color:#1b4d3e;font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
 .auth-panel-wrap{min-width:0}
+
+.app-update-banner{position:fixed;right:16px;bottom:max(16px,env(safe-area-inset-bottom));z-index:9000;display:flex;align-items:center;gap:16px;max-width:min(480px,calc(100vw - 32px));padding:16px 18px;background:#202e68;color:#fff;border:1px solid #687ad7;border-radius:16px;box-shadow:0 10px 35px #15204a45}
+.app-update-banner p{margin:4px 0 0;font-size:13px;line-height:1.4;color:#e0e5ff}
+.app-update-actions{display:flex;gap:8px;flex-shrink:0}
+.app-update-actions button{border:1px solid #aebaff;border-radius:9px;padding:9px 12px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;background:#fff;color:#243678}
+.app-update-actions button+button{background:transparent;color:#fff}
+@media(max-width:600px){.app-update-banner{left:16px;right:16px;max-width:none;flex-direction:column;align-items:start;gap:10px}}

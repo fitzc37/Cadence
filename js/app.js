@@ -1,3 +1,4 @@
+import { startAppUpdates } from "./app-updates.js";
 import { startVisitPresence } from "./visit-presence.js";
 import { completeEmailSession } from "./supabase-sync.js";
 import { completeGoogleSignIn } from "./google-auth.js";
@@ -14,12 +15,9 @@ import { GUEST_KEY, PERMISSIONS_KEY } from "./auth-gate.js";
 import { runEntryFlow, showPasswordRecovery } from "./auth-gate.js";
 import { playSound, soundsEnabled, toggleSounds } from "./ui-sounds.js";
 
-// 1. Register Offline Service Worker
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
-}
+// Restore preferences before deciding whether to show a device notification.
+loadState();
+startAppUpdates();
 
 // 2. PWA Install Prompting
 let deferredInstallPrompt = null;
