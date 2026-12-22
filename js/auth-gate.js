@@ -162,7 +162,7 @@ function renderGoogleEntry(root, {message="",onDone=null}={}) {
           </form>
           <div class="auth-divider"><span>OR</span></div>
           <button class="entry-guest" type="button" id="google-guest">Continue as Guest</button>
-          <p class="auth-footnote">Google securely handles your sign-in.</p>
+          <p class="auth-footnote">Google securely handles your sign-in. <a href="./privacy.html" target="_blank" rel="noopener">Privacy &amp; support</a></p>
         </div></div>
       </div>
     </section>`;

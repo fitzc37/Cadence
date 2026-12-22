@@ -14,7 +14,7 @@ try {
 }
 await mkdir(out, { recursive: true });
 await writeFile(marker, "Cadence generated output\n");
-for (const file of ["index.html","staff.html","sw.js","manifest.webmanifest"])
+for (const file of ["index.html","staff.html","privacy.html","sw.js","manifest.webmanifest"])
   await cp(join(root,file),join(out,file));
 for (const dir of ["js","css","icons"])
   await cp(join(root,dir),join(out,dir),{recursive:true, dereference:false, filter: async path => {

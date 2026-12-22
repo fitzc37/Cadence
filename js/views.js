@@ -726,6 +726,7 @@ function renderSettings(container) {
     </div>
         <div class="card">
       <div class="card-title">Privacy &amp; activity</div>
+        <p class="subtle"><a href="./privacy.html" target="_blank" rel="noopener">Privacy, support and account deletion</a></p>
       <p class="subtle">Choose whether Cadence keeps a record of your activity on this device.</p>
       <div class="field">
         <label style="display:flex;align-items:center;gap:10px;">
