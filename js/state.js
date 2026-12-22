@@ -21,7 +21,8 @@ export const state = {
     selectedDate: localDateKey()
   },
   analytics: {
-    enabled: true,
+    enabled: false,
+    shareEnabled: false,
     webhookUrl: "",
     sessions: 0,
     focusMinutes: 0,
@@ -118,7 +119,8 @@ export function validateAndNormalize(raw) {
     analytics: {
       ...state.analytics,
       ...rawAnalytics,
-      enabled: rawAnalytics.enabled !== false,
+      enabled: rawAnalytics.enabled === true,
+      shareEnabled: rawAnalytics.shareEnabled === true,
       webhookUrl: String(rawAnalytics.webhookUrl || "").slice(0, 2048),
       sessions: Math.min(1000000000, Math.max(0, Number.isFinite(Number(rawAnalytics.sessions)) ? Number(rawAnalytics.sessions) : 0)),
       focusMinutes: Math.min(1000000000, Math.max(0, Number.isFinite(Number(rawAnalytics.focusMinutes)) ? Number(rawAnalytics.focusMinutes) : 0)),

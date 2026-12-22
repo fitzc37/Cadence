@@ -346,7 +346,7 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
               <span class="hero-status-pill">${heroStatus}</span>
             </div>
             <h2 class="hero-title">${esc(m.track.title)}</h2>
-            <p class="hero-subtitle">Segment ${m.currentSeg} of ${m.tStats.segCount} &middot; ${m.track.hoursPerWeek} hrs/week focus cadence</p>
+            <p class="hero-subtitle">Phase ${m.currentSeg} of ${m.tStats.segCount} &middot; ${m.track.hoursPerWeek} hrs/week focus cadence</p>
             <div class="hero-meta-row">
               <span class="hero-meta-chip">${ICON.clock} ~${m.estMinutes} min</span>
               <span class="hero-meta-chip">${ICON.layers} ${m.segTasks.length} task${m.segTasks.length === 1 ? "" : "s"}</span>

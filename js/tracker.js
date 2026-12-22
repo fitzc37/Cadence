@@ -26,6 +26,7 @@ export function trackEvent(name, meta = {}) {
 }
 
 export function recordSessionStart() {
+  if (!state.analytics.enabled) return;
   state.analytics.sessions = (state.analytics.sessions || 0) + 1;
   saveState();
   trackEvent("session_started", { online: navigator.onLine });
@@ -43,7 +44,7 @@ export function flushAnalyticsQueue() {
 
 async function flushAnalyticsQueueInternal() {
   const url = (state.analytics.webhookUrl || "").trim();
-  if (!url || !navigator.onLine || !state.analytics.enabled) return;
+  if (!url || !navigator.onLine || !state.analytics.enabled || !state.analytics.shareEnabled) return;
 
   const pending = state.analytics.events.filter((e) => !e.synced);
   if (!pending.length) return;

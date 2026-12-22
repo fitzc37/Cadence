@@ -182,121 +182,71 @@ function renderGoogleEntry(root, {message="",onDone=null}={}) {
 
 function renderAuth(root, options = {}) { return renderGoogleEntry(root, options); }
 
-function showPermissions(root, onDone = null) {
-  const supported = "Notification" in window;
-  const currentPerm = supported ? Notification.permission : "unsupported";
-
-  const statusMeta = (perm) => {
-    if (perm === "granted") return { pill: "Enabled", cls: "is-granted", label: "Enabled on this device", btn: "Enabled", disabled: true };
-    if (perm === "denied") return { pill: "Blocked", cls: "is-denied", label: "Blocked in browser settings", btn: "Blocked", disabled: true };
-    if (perm === "unsupported") return { pill: "Unavailable", cls: "is-muted", label: "Not supported in this browser", btn: "Unavailable", disabled: true };
-    return { pill: "Optional", cls: "is-optional", label: "Optional · Not requested yet", btn: "Enable Notifications", disabled: false };
-  };
-
-  const initial = statusMeta(currentPerm);
-
+async function showPermissions(root, onDone = null) {
+  const supported = "Notification" in window && window.isSecureContext;
+  const permission = supported ? Notification.permission : "unsupported";
+  const labels = { granted:"On", denied:"Blocked", default:"Off", unsupported:"Unavailable" };
+  let localSaving = true;
+  try { localStorage.setItem("cadence_storage_check","1"); localStorage.removeItem("cadence_storage_check"); }
+  catch { localSaving = false; }
   root.innerHTML = `
-    <section class="entry-screen permission-screen" aria-label="Permissions onboarding">
+    <section class="entry-screen permission-screen" aria-label="Set up your planner">
       <div class="entry-glow entry-glow-a" aria-hidden="true"></div>
       <div class="entry-glow entry-glow-b" aria-hidden="true"></div>
       <div class="permission-card">
-        <div class="entry-brand permission-brand">
-          <span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-          <span>CADENCE</span>
-        </div>
-        <span class="entry-eyebrow">SETUP</span>
-        <h1>Let's get Cadence <em>ready.</em></h1>
-        <p class="permission-intro">Choose the features you'd like Cadence to use to make your planning experience better. Every permission here is optional.</p>
-
+        <div class="entry-brand permission-brand"><span class="entry-brand-mark" aria-hidden="true">∿</span><span>CADENCE</span></div>
+        <span class="entry-eyebrow">YOUR PREFERENCES</span>
+        <h1>Make Cadence yours.</h1>
+        <p class="permission-intro">Choose how you’d like to use your planner. You can continue without turning on notifications.</p>
         <div class="permission-list">
           <div class="permission-option">
-            <div class="permission-symbol" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            </div>
+            <div class="permission-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 20h4"/></svg></div>
             <div class="permission-copy">
-              <div class="permission-copy-head">
-                <strong>Notifications</strong>
-                <span class="permission-status-pill ${initial.cls}" id="notifStatusPill">${initial.pill}</span>
-              </div>
-              <span>Receive daily focus reminders, segment completions, and focus-timer alerts while Cadence is active or installed as a PWA.</span>
-              <small id="notificationState">${initial.label}</small>
+              <div class="permission-copy-head"><strong>Device notifications</strong><span class="permission-status-pill ${permission === "granted" ? "is-granted" : permission === "denied" ? "is-denied" : "is-optional"}" id="notifStatusPill">${labels[permission]}</span></div>
+              <span>See reminders and timer alerts from Cadence when it’s running. Optional.</span>
+              <small id="notificationState">${permission === "denied" ? "Change this in your browser’s site settings." : permission === "unsupported" ? "This browser or connection doesn’t support notifications." : "You can change this later in Notifications."}</small>
             </div>
-            <button type="button" class="permission-action" id="enableNotifications" ${initial.disabled ? "disabled" : ""}>${initial.btn}</button>
+            <button type="button" class="permission-action" id="enableNotifications" ${permission !== "default" ? "disabled" : ""}>${permission === "granted" ? "Enabled" : "Turn on"}</button>
           </div>
-
           <div class="permission-option permission-muted">
-            <div class="permission-symbol" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            </div>
+            <div class="permission-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 14h18M7 16.5h2"/></svg></div>
             <div class="permission-copy">
-              <div class="permission-copy-head">
-                <strong>Location</strong>
-                <span class="permission-status-pill is-muted">Not needed</span>
-              </div>
-              <span>Cadence does not currently use geolocation, so it will not request or collect your location.</span>
-              <small>No location data requested or stored</small>
+              <div class="permission-copy-head"><strong>Saving your plans</strong><span class="permission-status-pill is-muted">Device storage</span></div>
+              <span>${localSaving ? "Cadence saves a copy in this browser. Sign in to sync your plans across devices." : "Browser storage is unavailable. Allow site storage in your browser to save plans on this device."}</span>
+              <small>No file or folder access is requested.</small>
             </div>
           </div>
         </div>
-
-        <p class="permission-note" id="permissionNote" role="status" aria-live="polite">
-          You can adjust notification preferences anytime inside Cadence Settings or your browser settings.
-        </p>
-        <button type="button" class="entry-primary permission-continue" id="continueToCadence">
-          <span>Continue to Cadence</span>
-          <span aria-hidden="true">↗</span>
-        </button>
-        <button type="button" class="permission-skip" id="skipPermissions">Skip for now</button>
+        <p class="permission-note" id="permissionNote" role="status" aria-live="polite">Cadence doesn’t need your location or maps access.</p>
+        <button type="button" class="entry-primary permission-continue" id="continueToCadence">Continue to planner <span aria-hidden="true">→</span></button>
       </div>
-    </section>
-  `;
-
-  const enableBtn = root.querySelector("#enableNotifications");
-  const stateLabel = root.querySelector("#notificationState");
-  const statusPill = root.querySelector("#notifStatusPill");
+    </section>`;
+  const enable = root.querySelector("#enableNotifications");
+  const pill = root.querySelector("#notifStatusPill");
   const note = root.querySelector("#permissionNote");
-
-  enableBtn?.addEventListener("click", async () => {
-    if (!supported) return;
-    enableBtn.disabled = true;
+  enable.addEventListener("click", async () => {
+    enable.disabled = true;
     try {
-      const perm = await Notification.requestPermission();
-      const meta = statusMeta(perm);
-      statusPill.textContent = meta.pill;
-      statusPill.className = `permission-status-pill ${meta.cls}`;
-      stateLabel.textContent = meta.label;
-      enableBtn.textContent = meta.btn;
-      enableBtn.disabled = meta.disabled;
-
-      state.reminderPrefs = state.reminderPrefs || { browserEnabled: false, dailyHour: "09:00", lastDailyDate: "" };
-      state.reminderPrefs.browserEnabled = perm === "granted";
+      const result = await Notification.requestPermission();
+      pill.textContent = labels[result] || "Off";
+      pill.className = "permission-status-pill " + (result === "granted" ? "is-granted" : result === "denied" ? "is-denied" : "is-optional");
+      state.reminderPrefs.browserEnabled = result === "granted";
       saveState();
-
-      if (perm === "granted") {
-        note.textContent = "Notifications enabled. Cadence will alert you for reminders and completed focus blocks.";
-      } else if (perm === "denied") {
-        note.textContent = "Notifications were blocked. You can still use every Cadence feature and enable them later in browser settings.";
-      } else {
-        note.textContent = "Prompt dismissed. You can enable notifications anytime in Settings.";
-      }
+      note.textContent = result === "granted" ? "Device notifications are on." : result === "denied" ? "Notifications are blocked. You can change this in your browser’s site settings." : "Notifications are off. You can turn them on later.";
+      enable.textContent = result === "granted" ? "Enabled" : "Turn on";
+      enable.disabled = result !== "default";
     } catch {
-      enableBtn.disabled = false;
-      note.textContent = "Your browser couldn't display the permission prompt. You can continue without notifications.";
+      note.textContent = "Your browser couldn’t open the notification prompt. You can continue without it.";
+      enable.disabled = false;
     }
   });
-
-  const finish = async () => {
-    localStorage.setItem(PERMISSIONS_KEY, "true");
+  root.querySelector("#continueToCadence").addEventListener("click", async () => {
+    try { localStorage.setItem(PERMISSIONS_KEY, "true"); } catch {}
     await dismissGate(root);
     if (typeof onDone === "function") onDone();
     window.dispatchEvent(new CustomEvent("cadence:entry-complete"));
-  };
-
-  root.querySelector("#continueToCadence")?.addEventListener("click", finish);
-  root.querySelector("#skipPermissions")?.addEventListener("click", finish);
+  });
 }
-
-
 
 /**
  * To Allow opening the Sign-in / Create-account screen from Settings

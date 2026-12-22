@@ -72,7 +72,7 @@ export function runSmartReminderChecks() {
   if (state.reminderPrefs.lastDailyDate !== today && remaining > 0) {
     state.reminderPrefs.lastDailyDate = today;
     pushNotification({
-      title: `Segment ${currentSeg} Focus (${track.title})`,
+      title: `Phase ${currentSeg} Focus (${track.title})`,
       body: `You have ${remaining} task${remaining === 1 ? "" : "s"} left in your current segment.`,
       dedupeKey: `daily_${track.id}_${today}`,
       pushOs: true
@@ -86,7 +86,7 @@ export function runSmartReminderChecks() {
       if (isRewardCheckpoint(t, i) && list.length > 0 && isSegmentComplete(t, i) && t.rewards[i] && !t.claimed[i]) {
         pushNotification({
           title: `Unclaimed Reward — ${t.title}`,
-          body: `Segment ${i} is 100% done! Claim "${t.rewards[i]}" in Habit tracker.`,
+          body: `Phase ${i} is 100% done! Claim "${t.rewards[i]}" in Habit tracker.`,
           dedupeKey: `reward_ready_${t.id}_${i}`,
           pushOs: false
         });

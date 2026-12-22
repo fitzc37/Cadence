@@ -99,7 +99,7 @@ function renderRoadmap(container) {
         <div class="segment-head" data-toggle-seg="${i}">
           <div>
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px;">
-              <strong>Segment ${i}</strong>
+              <strong>Phase ${i}</strong>
               ${i === currentSeg ? `<span class="badge badge-accent">Current</span>` : ""}
               ${isComplete ? `<span class="badge badge-amber">Complete</span>` : ""}
             </div>
@@ -160,14 +160,14 @@ function renderRoadmap(container) {
     <div class="page-header">
       <div>
         <div class="mono subtle" style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;">
-          Active Track · ${track.durationWeeks} weeks · ${track.hoursPerWeek} hrs/wk
+          Active Plan · ${track.durationWeeks} weeks · ${track.hoursPerWeek} hrs/wk
         </div>
         <h1 class="page-title">${esc(track.title)}</h1>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         ${track.tasks.length > 0 ? `<button class="btn btn-ghost btn-sm" id="clearTasksBtn">Clear Tasks</button>` : ""}
         <button class="btn btn-accent btn-sm" id="focusCurrentSegBtn">Focus Current Seg</button>
-        <button class="btn btn-secondary" id="quickNewTrack">+ New Track</button>
+        <button class="btn btn-secondary" id="quickNewTrack">+ New Plan</button>
       </div>
     </div>
 
@@ -178,7 +178,7 @@ function renderRoadmap(container) {
         <div class="kpi-sub">${stats.done} of ${stats.total} tasks done</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Current Segment</div>
+        <div class="kpi-label">Current Phase</div>
         <div class="kpi-val">${currentSeg} / ${stats.segCount}</div>
         <div class="kpi-sub">${track.segmentWeeks}-week cadence</div>
       </div>
@@ -190,7 +190,7 @@ function renderRoadmap(container) {
       <div class="kpi-card">
         <div class="kpi-label">Checkpoints Cleared</div>
         <div class="kpi-val">${stats.completedSegs}</div>
-        <div class="kpi-sub">Segments at 100%</div>
+        <div class="kpi-sub">Phases at 100%</div>
       </div>
     </div>
 
@@ -208,7 +208,7 @@ function renderRoadmap(container) {
         </select>
         <select id="taskSeg">
           ${Array.from({ length: stats.segCount }, (_, i) =>
-            `<option value="${i + 1}" ${i + 1 === currentSeg ? "selected" : ""}>Segment ${i + 1}</option>`
+            `<option value="${i + 1}" ${i + 1 === currentSeg ? "selected" : ""}>Phase ${i + 1}</option>`
           ).join("")}
         </select>
         <button type="submit" class="btn btn-accent">Add</button>
@@ -224,8 +224,8 @@ function renderRoadmap(container) {
     <div class="filter-bar">
       <div class="chip-group">
         ${[
-          ["all", "All Segments"],
-          ["current", "Current Segment"],
+          ["all", "All Phases"],
+          ["current", "Current Phase"],
           ["active", "Remaining"],
           ["done", "Completed"]
         ]
@@ -243,7 +243,7 @@ function renderRoadmap(container) {
     state.filter = "current";
     saveState();
     renderApp();
-    toast("Filtered to Current Segment.");
+    toast("Filtered to Current Phase.");
   };
 
   const clearBtn = document.getElementById("clearTasksBtn");
@@ -321,14 +321,14 @@ function renderRoadmap(container) {
       if (task.done && segTasks.every((t) => t.done)) {
         playSound("segment");
         pushNotification({
-          title: `Segment ${task.segment} Complete!`,
-          body: `You completed every task in Segment ${task.segment} of "${track.title}".`,
+          title: `Phase ${task.segment} Complete!`,
+          body: `You completed every task in Phase ${task.segment} of "${track.title}".`,
           dedupeKey: `segment_complete_${track.id}_${task.segment}`,
           pushOs: true
         });
         toast(isRewardCheckpoint(track, task.segment)
-          ? `Segment ${task.segment} complete! Checkpoint reward unlocked.`
-          : `Segment ${task.segment} complete! Great progress.`);
+          ? `Phase ${task.segment} complete! Checkpoint reward unlocked.`
+          : `Phase ${task.segment} complete! Great progress.`);
       } else {
         playSound(task.done ? "complete" : "uncomplete");
       }
@@ -375,7 +375,7 @@ function renderRoadmap(container) {
       task.segment = Number(sel.value);
       saveState();
       renderApp();
-      toast(`Moved to Segment ${task.segment}.`);
+      toast(`Moved to Phase ${task.segment}.`);
     };
   });
 
@@ -412,11 +412,11 @@ function renderRewards(container) {
       <div class="card" style="display:grid;grid-template-columns:1fr auto;gap:14px;align-items:center;">
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
-            <strong>Segment ${i} Checkpoint</strong>
+            <strong>Phase ${i} Checkpoint</strong>
             <span class="subtle" style="font-size:12px;">${getSegmentDates(track, i)}</span>
             ${!isCheckpoint ? `<span class="badge">Not scheduled</span>` : isClaimed ? `<span class="badge badge-accent">Claimed</span>` : isUnlocked ? `<span class="badge badge-amber">Ready to claim</span>` : `<span class="badge">Locked</span>`}
           </div>
-          <input data-reward-input="${i}" value="${esc(track.rewards[i] || "")}" placeholder="Set a reward for completing all tasks in Segment ${i}..." />
+          <input data-reward-input="${i}" value="${esc(track.rewards[i] || "")}" placeholder="Set a reward for completing all tasks in Phase ${i}..." />
         </div>
         <div>
           <button class="btn ${isUnlocked && !isClaimed ? "btn-accent" : "btn-secondary"}" data-claim="${i}" ${!isUnlocked || isClaimed ? "disabled" : ""} style="opacity:${isUnlocked && !isClaimed ? 1 : 0.55}">
@@ -469,18 +469,18 @@ function renderNotifications(container) {
         <h1 class="page-title">Notifications</h1>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-secondary btn-sm" id="testNotifBtn">Send Test Alert</button>
-        <button class="btn btn-secondary btn-sm" id="markAllReadBtn">Mark All Read</button>
+        <button class="btn btn-secondary btn-sm" id="testNotifBtn">Send test</button>
+        <button class="btn btn-secondary btn-sm" id="markAllReadBtn">Mark all as read</button>
       </div>
     </div>
 
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;">
       <div>
-        <div class="card-title">Browser & Offline PWA Alerts</div>
-        <p class="subtle" style="font-size:13px;">Permission status: <strong class="mono">${esc(perm)}</strong>. Alerts also appear here even while offline.</p>
+        <div class="card-title">Device notifications</div>
+        <p class="subtle" style="font-size:13px;">Device notifications are <strong>${perm === "granted" ? "on" : perm === "denied" ? "blocked" : perm === "unsupported" ? "unavailable" : "off"}</strong>. Your activity also appears below.</p>
       </div>
       <button class="btn btn-accent" id="enableNotifBtn">
-        ${perm === "granted" && state.reminderPrefs.browserEnabled ? "Reminders Enabled" : "Enable Browser Alerts"}
+        ${perm === "granted" && state.reminderPrefs.browserEnabled ? "Notifications on" : "Turn on notifications"}
       </button>
     </div>
 
@@ -557,7 +557,7 @@ function renderPortfolio(container) {
         <p style="font-size:15px;line-height:1.6;">${esc(p.bio || "")}</p>
       </div>
       <div style="display:flex;gap:24px;align-items:center;">
-        <div><div class="kpi-label">Tracks</div><div class="kpi-val">${state.tracks.length}</div></div>
+        <div><div class="kpi-label">Plans</div><div class="kpi-val">${state.tracks.length}</div></div>
         <div><div class="kpi-label">Tasks Done</div><div class="kpi-val">${totalTasksDone}</div></div>
         <div><div class="kpi-label">Total Points</div><div class="kpi-val">${totalXp}</div></div>
       </div>
@@ -682,107 +682,81 @@ function renderSettings(container) {
     <div class="page-header">
       <div>
         <div class="mono subtle" style="font-size:11.5px;text-transform:uppercase;letter-spacing:0.06em;">Workspace</div>
-        <h1 class="page-title">Settings & Sync</h1>
+        <h1 class="page-title">Settings</h1>
       </div>
     </div>
 
     <div class="card">
-      <div class="card-title" style="margin-bottom:14px;">Personal Profile</div>
+      <div class="card-title" style="margin-bottom:14px;">Your profile</div>
       <div class="form-grid">
         <div class="field">
           <label for="setName">Name</label>
           <input id="setName" value="${esc(state.profile.name)}" />
         </div>
         <div class="field">
-          <label for="setRole">Role / Title</label>
+          <label for="setRole">Role or title</label>
           <input id="setRole" value="${esc(state.profile.role)}" />
         </div>
         <div class="field form-full">
-          <label for="setBio">Commitment Statement</label>
+          <label for="setBio">Why this matters to you</label>
           <textarea id="setBio">${esc(state.profile.bio)}</textarea>
         </div>
       </div>
-      <button class="btn btn-primary" id="saveProfile" style="margin-top:14px;">Save Profile</button>
+      <button class="btn btn-primary" id="saveProfile" style="margin-top:14px;">Save profile</button>
     </div>
 
-    <div class="card" id="cloudSyncCard">
+        <div class="card" id="cloudSyncCard">
       <div class="card-header">
-        <div>
-          <div class="card-title">Cloud Account & Multi-Device Sync (Supabase)</div>
-          <p class="subtle" style="font-size:13px;margin-top:2px;">Sign in to save tracks, tasks, rewards, and streak logs to your Supabase database.</p>
-        </div>
-        <span class="badge ${cloudUser ? "badge-accent" : ""}">${cloudUser ? "Signed In" : "Local Only"}</span>
+        <div><div class="card-title">Your account</div>
+        <p class="subtle">Keep your plans available on your other devices.</p></div>
+        <span class="badge ${cloudUser ? "badge-accent" : ""}">${cloudUser ? "Signed in" : "This device only"}</span>
       </div>
-      ${
-        !cloudConfigured
-          ? `<p class="subtle" style="font-size:13px;">Paste your Supabase Publishable/Anon key into <code>js/supabase-config.js</code> to activate cloud login.</p>`
-          : cloudUser
-          ? `
-            <div class="day-note-row" style="margin-bottom:12px;">
-              <span>Signed in as <strong>${esc(cloudUser.email || cloudUser.id)}</strong></span>
-              <span class="mono subtle" style="font-size:11px;">${esc(cloudUser.id.slice(0, 8))}…</span>
-            </div>
-            <div style="display:flex;gap:10px;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="cloudPushBtn">Push Local → Cloud</button>
-              <button class="btn btn-secondary" id="cloudPullBtn">Pull Cloud → Local</button>
-              <button class="btn btn-ghost" id="cloudSignOutBtn">Sign Out</button>
-            </div>
-          `
-          : `
-            <div class="form-grid">
-              <div class="field">
-                <label for="cloudEmail">Email</label>
-                <input id="cloudEmail" type="email" placeholder="you@example.com" />
-              </div>
-              <div class="field">
-                <label for="cloudPassword">Password (min 6 chars)</label>
-                <input id="cloudPassword" type="password" placeholder="••••••••" />
-              </div>
-            </div>
-            <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
-              <button class="btn btn-primary" id="cloudSignInBtn">Sign In</button>
-              <button class="btn btn-secondary" id="cloudSignUpBtn">Create Account</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="openAuthScreenBtn">Open Sign-In Screen</button>
-            </div>
-          `
-      }
+      ${!cloudConfigured ? '<p class="subtle">Account sign-in is currently unavailable.</p>' : cloudUser ? `
+        <p>Signed in as <strong>${esc(cloudUser.email || "your account")}</strong></p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn btn-secondary" id="cloudPushBtn">Save this device’s copy</button>
+          <button class="btn btn-secondary" id="cloudPullBtn">Load account copy</button>
+          <button class="btn btn-ghost" id="cloudSignOutBtn">Sign out</button>
+        </div>
+        <p class="subtle">Saving or loading a copy can replace changes. Make a backup first.</p>
+      ` : `
+        <p class="subtle">You can keep using this device without an account.</p>
+        <button class="btn btn-primary" id="openAuthScreenBtn">Continue with Google</button>
+      `}
+    </div>
+        <div class="card">
+      <div class="card-title">Privacy &amp; activity</div>
+      <p class="subtle">Choose whether Cadence keeps a record of your activity on this device.</p>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:10px;">
+          <input type="checkbox" id="setTrackEnabled" style="width:16px;height:16px;" ${state.analytics.enabled ? "checked" : ""} />
+          Keep an activity log
+        </label>
+      </div>
+      ${state.analytics.webhookUrl ? `<div class="field" style="margin-top:12px;">
+        <label style="display:flex;align-items:center;gap:10px;">
+          <input type="checkbox" id="setShareActivity" style="width:16px;height:16px;" ${state.analytics.shareEnabled ? "checked" : ""} />
+          Share activity with the configured service
+        </label>
+        <p class="subtle">Shared records can include your profile and task names.</p>
+      </div>` : ""}
+      <button class="btn btn-primary" id="saveTrackingBtn" style="margin-top:14px;">Save privacy choices</button>
     </div>
 
     <div class="card">
-      <div class="card-title" style="margin-bottom:6px;">User Tracking & Cloud Webhook</div>
-      <p class="subtle" style="font-size:13px;margin-bottom:14px;">Track usage locally or forward queued events automatically when online to any Supabase Edge Function / webhook URL.</p>
-      <div class="form-grid">
-        <div class="field form-full">
-          <label style="display:flex;align-items:center;gap:10px;cursor:pointer;">
-            <input type="checkbox" id="setTrackEnabled" style="width:16px;height:16px;" ${state.analytics.enabled ? "checked" : ""} />
-            Enable user activity & usage tracking
-          </label>
-        </div>
-        <div class="field form-full">
-          <label for="setWebhook">Optional Sync / Analytics Endpoint URL (POST JSON)</label>
-          <input id="setWebhook" value="${esc(state.analytics.webhookUrl || "")}" placeholder="https://nruptsyqxthlfdaajubi.supabase.co/functions/v1/cadence-track" />
-        </div>
-      </div>
-      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
-        <button class="btn btn-primary" id="saveTrackingBtn">Save Tracking Settings</button>
-        <button class="btn btn-secondary" id="syncNowBtn">Sync Queue Now</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title" style="margin-bottom:6px;">Manage Active Track</div>
+      <div class="card-title" style="margin-bottom:6px;">Current plan</div>
       <p class="subtle" style="font-size:13px;margin-bottom:14px;">Currently viewing <strong>${esc(track.title)}</strong>.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-secondary" id="addAnotherTrack">+ Create Another Track</button>
-        <button class="btn btn-danger" id="deleteTrack">Delete This Track</button>
+        <button class="btn btn-secondary" id="addAnotherTrack">Create another plan</button>
+        <button class="btn btn-danger" id="deleteTrack">Delete this plan</button>
       </div>
     </div>
 
     <div class="card">
       <div class="card-header">
         <div>
-          <div class="card-title">Sound &amp; Interaction Feedback</div>
-          <p class="subtle" style="font-size:13px;margin-top:2px;">Short, subtle Web Audio cues for task completions, segments, rewards, and focus sessions.</p>
+          <div class="card-title">Sounds</div>
+          <p class="subtle" style="font-size:13px;margin-top:2px;">Play gentle sounds when you complete tasks, finish a phase, or end a focus session.</p>
         </div>
         <span class="badge ${soundsEnabled() ? "badge-accent" : ""}" id="settingsSoundBadge">${soundsEnabled() ? "On" : "Muted"}</span>
       </div>
@@ -809,14 +783,14 @@ function renderSettings(container) {
 
     <div class="card">
       <div class="card-title" style="margin-bottom:6px;">Backup & Restore</div>
-      <p class="subtle" style="font-size:13px;margin-bottom:14px;">All data saves automatically offline on this device. Export a JSON file to back it up or move it elsewhere.</p>
+      <p class="subtle" style="font-size:13px;margin-bottom:14px;">Save a backup of your plans or restore one from a file. Browser data can be cleared, so keep a backup of important plans.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button class="btn btn-secondary" id="exportJson">Export Backup (JSON)</button>
+        <button class="btn btn-secondary" id="exportJson">Download backup</button>
         <label class="btn btn-secondary" style="cursor:pointer;">
-          Import Backup
+          Restore backup
           <input type="file" id="importJson" accept="application/json" hidden />
         </label>
-        <button class="btn btn-danger" id="resetAll">Reset Everything</button>
+        <button class="btn btn-danger" id="resetAll">Reset planner</button>
       </div>
     </div>
   `;
@@ -885,15 +859,9 @@ function renderSettings(container) {
 
   document.getElementById("saveTrackingBtn").onclick = () => {
     state.analytics.enabled = document.getElementById("setTrackEnabled").checked;
-    state.analytics.webhookUrl = document.getElementById("setWebhook").value.trim();
+    state.analytics.shareEnabled = state.analytics.enabled && Boolean(document.getElementById("setShareActivity")?.checked);
     saveState();
     toast("Tracking settings saved.");
-  };
-
-  document.getElementById("syncNowBtn").onclick = async () => {
-    await flushAnalyticsQueue();
-    renderApp();
-    toast(state.analytics.webhookUrl ? "Sync attempt finished." : "Add a webhook URL first to sync remotely.");
   };
 
   document.getElementById("addAnotherTrack").onclick = () => startOnboarding(true);

@@ -853,3 +853,27 @@
   .planning-next { min-width: 0; overflow-wrap: anywhere; }
 }
 .google-signin{margin-bottom:10px}
+
+/* Setup preferences */
+.permission-card { width: min(600px, 100%); }
+.permission-intro { font-size: 15px; }
+.permission-option { align-items: flex-start; padding: 18px; }
+.permission-option.permission-muted { opacity: 1; }
+.permission-copy strong { font-size: 16px; }
+.permission-copy span { font-size: 14px; line-height: 1.5; }
+.permission-copy small { font-size: 12px; }
+.permission-action { min-height: 40px; }
+.permission-continue { width: 100%; justify-content: center; gap: 10px; }
+.permission-card :focus-visible, .auth-panel :focus-visible, .card :focus-visible {
+  outline: 3px solid #4357cd; outline-offset: 3px;
+}
+@media (max-width: 560px) {
+  .permission-option { display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 10px; }
+  .permission-action { grid-column: 2; justify-self: start; }
+  .permission-card { padding: 22px 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .permission-card, .permission-screen * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+.permission-symbol svg { width: 21px; height: 21px; }
