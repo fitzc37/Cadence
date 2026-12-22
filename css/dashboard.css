@@ -819,3 +819,25 @@
     font-size: 20px;
   }
 }
+
+/* Keep decorative action icons at a consistent size. */
+.hero-cta-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
+
+.agenda-toggle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  border-radius: 8px;
+}
+.agenda-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.agenda-toggle .agenda-item-title, .agenda-toggle .agenda-item-meta { display: block; }

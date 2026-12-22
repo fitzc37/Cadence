@@ -15,7 +15,7 @@ const ICON = {
   calendar: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`,
   book: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
   check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`,
-  play: `<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
+  play: `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`,
   arrowRight: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
   flag: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
   more: `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`
@@ -245,15 +245,15 @@ export function buildAgendaCard(m) {
 
   const rowsHtml = items.length
     ? items.map((t, idx) => `
-        <div class="agenda-item" data-toggle-agenda="${t.id}" role="button" tabindex="0" title="Click to toggle complete">
-          <div class="agenda-item-icon ${iconColors[idx % iconColors.length]}">
+        <div class="agenda-item"><button type="button" class="agenda-toggle" data-toggle-agenda="${t.id}" aria-pressed="${t.done}">
+          <span class="agenda-item-icon ${iconColors[idx % iconColors.length]}">
             ${t.type === "milestone" ? ICON.flag : t.type === "practice" ? ICON.clock : ICON.checkSquare}
-          </div>
-          <div class="agenda-item-body">
-            <div class="agenda-item-title ${t.done ? "done" : ""}">${esc(t.title)}</div>
-            <div class="agenda-item-meta">${esc(taskDetails(t.details).due || "No due date")} &middot; ${t.type === "milestone" ? "Milestone" : t.type === "practice" ? "Focus block" : "Task"}</div>
-          </div>
-          <button type="button" class="agenda-more-btn" data-open-tasks="1" aria-label="View in tasks">${ICON.more}</button>
+          </span>
+          <span class="agenda-item-body">
+            <span class="agenda-item-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
+            <span class="agenda-item-meta">${esc(taskDetails(t.details).due || "No due date")} &middot; ${t.type === "milestone" ? "Milestone" : t.type === "practice" ? "Focus block" : "Task"}</span>
+          </span>
+          </button><button type="button" class="agenda-more-btn" data-open-tasks="1" aria-label="View in tasks">${ICON.more}</button>
         </div>
       `).join("")
     : `<div class="agenda-item">
@@ -540,13 +540,13 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
             <button type="button" style="font-size:12px;font-weight:700;color:var(--accent);" data-go-view="calendar">Today's agenda</button>
           </div>
           ${nextTask
-            ? `<div class="agenda-item" data-toggle-agenda="${nextTask.id}" role="button" tabindex="0">
-                <div class="agenda-item-icon green">${ICON.calendar}</div>
-                <div class="agenda-item-body">
-                  <div class="agenda-item-title ${nextTask.done ? "done" : ""}">${esc(nextTask.title)}</div>
-                  <div class="agenda-item-meta">${esc(taskDetails(nextTask.details).due || "No due date")} &middot; ${nextTask.type === "milestone" ? "Milestone" : "Priority task"}</div>
-                </div>
-                <button type="button" class="agenda-more-btn" data-go-view="roadmap" aria-label="Open tasks">${ICON.more}</button>
+            ? `<div class="agenda-item"><button type="button" class="agenda-toggle" data-toggle-agenda="${nextTask.id}" aria-pressed="${nextTask.done}">
+                <span class="agenda-item-icon green">${ICON.calendar}</span>
+                <span class="agenda-item-body">
+                  <span class="agenda-item-title ${nextTask.done ? "done" : ""}">${esc(nextTask.title)}</span>
+                  <span class="agenda-item-meta">${esc(taskDetails(nextTask.details).due || "No due date")} &middot; ${nextTask.type === "milestone" ? "Milestone" : "Priority task"}</span>
+                </span>
+                </button><button type="button" class="agenda-more-btn" data-go-view="roadmap" aria-label="Open tasks">${ICON.more}</button>
               </div>`
             : `<div class="agenda-item"><div class="agenda-item-icon green">${ICON.calendar}</div><div class="agenda-item-body"><div class="agenda-item-title">All caught up!</div><div class="agenda-item-meta">Tap + in Tasks to plan ahead</div></div></div>`}
         </section>
@@ -627,6 +627,10 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
       onRerender();
       toast(task.done ? "Task completed!" : "Task moved back to active.");
     };
+    if (row instanceof HTMLButtonElement) {
+      row.addEventListener("click", toggle);
+      return;
+    }
     row.addEventListener("click", e => { if (!e.target.closest("button")) toggle(); });
     row.addEventListener("keydown", (e) => {
       if (e.target === row && (e.key === "Enter" || e.key === " ")) {

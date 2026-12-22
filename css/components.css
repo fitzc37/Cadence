@@ -656,3 +656,13 @@ body.is-signing-out {
     width: 100%;
   }
 }
+
+/* Keep white labels readable on filled controls in dark mode. */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .btn-accent,
+[data-theme="dark"] .btn-new-task,
+[data-theme="dark"] .chip.active,
+[data-theme="dark"] .mini-cal-day.is-today.selected,
+[data-theme="dark"] .agenda-add-btn {
+  background: var(--accent-fill);
+}
