@@ -245,15 +245,15 @@ export function buildAgendaCard(m) {
 
   const rowsHtml = items.length
     ? items.map((t, idx) => `
-        <div class="agenda-item" data-toggle-agenda="${t.id}" role="button" tabindex="0" title="Click to toggle complete">
-          <div class="agenda-item-icon ${iconColors[idx % iconColors.length]}">
+        <div class="agenda-item"><button type="button" class="agenda-toggle" data-toggle-agenda="${t.id}" aria-pressed="${t.done}">
+          <span class="agenda-item-icon ${iconColors[idx % iconColors.length]}">
             ${t.type === "milestone" ? ICON.flag : t.type === "practice" ? ICON.clock : ICON.checkSquare}
-          </div>
-          <div class="agenda-item-body">
-            <div class="agenda-item-title ${t.done ? "done" : ""}">${esc(t.title)}</div>
-            <div class="agenda-item-meta">${esc(taskDetails(t.details).due || "No due date")} &middot; ${t.type === "milestone" ? "Milestone" : t.type === "practice" ? "Focus block" : "Task"}</div>
-          </div>
-          <button type="button" class="agenda-more-btn" data-open-tasks="1" aria-label="View in tasks">${ICON.more}</button>
+          </span>
+          <span class="agenda-item-body">
+            <span class="agenda-item-title ${t.done ? "done" : ""}">${esc(t.title)}</span>
+            <span class="agenda-item-meta">${esc(taskDetails(t.details).due || "No due date")} &middot; ${t.type === "milestone" ? "Milestone" : t.type === "practice" ? "Focus block" : "Task"}</span>
+          </span>
+          </button><button type="button" class="agenda-more-btn" data-open-tasks="1" aria-label="View in tasks">${ICON.more}</button>
         </div>
       `).join("")
     : `<div class="agenda-item">
@@ -540,13 +540,13 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
             <button type="button" style="font-size:12px;font-weight:700;color:var(--accent);" data-go-view="calendar">Today's agenda</button>
           </div>
           ${nextTask
-            ? `<div class="agenda-item" data-toggle-agenda="${nextTask.id}" role="button" tabindex="0">
-                <div class="agenda-item-icon green">${ICON.calendar}</div>
-                <div class="agenda-item-body">
-                  <div class="agenda-item-title ${nextTask.done ? "done" : ""}">${esc(nextTask.title)}</div>
-                  <div class="agenda-item-meta">${esc(taskDetails(nextTask.details).due || "No due date")} &middot; ${nextTask.type === "milestone" ? "Milestone" : "Priority task"}</div>
-                </div>
-                <button type="button" class="agenda-more-btn" data-go-view="roadmap" aria-label="Open tasks">${ICON.more}</button>
+            ? `<div class="agenda-item"><button type="button" class="agenda-toggle" data-toggle-agenda="${nextTask.id}" aria-pressed="${nextTask.done}">
+                <span class="agenda-item-icon green">${ICON.calendar}</span>
+                <span class="agenda-item-body">
+                  <span class="agenda-item-title ${nextTask.done ? "done" : ""}">${esc(nextTask.title)}</span>
+                  <span class="agenda-item-meta">${esc(taskDetails(nextTask.details).due || "No due date")} &middot; ${nextTask.type === "milestone" ? "Milestone" : "Priority task"}</span>
+                </span>
+                </button><button type="button" class="agenda-more-btn" data-go-view="roadmap" aria-label="Open tasks">${ICON.more}</button>
               </div>`
             : `<div class="agenda-item"><div class="agenda-item-icon green">${ICON.calendar}</div><div class="agenda-item-body"><div class="agenda-item-title">All caught up!</div><div class="agenda-item-meta">Tap + in Tasks to plan ahead</div></div></div>`}
         </section>
@@ -627,6 +627,10 @@ export function renderToday(container, miniCalOffset, setMiniCalOffset, onRerend
       onRerender();
       toast(task.done ? "Task completed!" : "Task moved back to active.");
     };
+    if (row instanceof HTMLButtonElement) {
+      row.addEventListener("click", toggle);
+      return;
+    }
     row.addEventListener("click", e => { if (!e.target.closest("button")) toggle(); });
     row.addEventListener("keydown", (e) => {
       if (e.target === row && (e.key === "Enter" || e.key === " ")) {
