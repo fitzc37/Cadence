@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Cadence launch film</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:720px;height:1280px;overflow:hidden;background:#10152a;font-family:"Segoe UI",Arial,sans-serif}
+#stage{position:relative;width:720px;height:1280px;overflow:hidden;color:#fff;isolation:isolate;background:linear-gradient(155deg,#171b3d 0%,#161c42 45%,#10162c 100%)}
+.glow,.grid,.ribbons,.scene{position:absolute;inset:0;pointer-events:none}
+.glow{inset:-180px;background:radial-gradient(ellipse at 80% 32%,#4e55e5a0 0%,transparent 39%),radial-gradient(ellipse at 5% 80%,#176f82a0 0%,transparent 36%),radial-gradient(ellipse at 55% 90%,#6740b78a 0%,transparent 30%)}
+.grid{background-image:linear-gradient(#a7baff13 1px,transparent 1px),linear-gradient(90deg,#a7baff13 1px,transparent 1px);background-size:52px 52px;mask-image:linear-gradient(#0008,#0002 65%,transparent)}
+.ribbons{width:100%;height:100%;opacity:.8}
+.brand{position:absolute;left:60px;top:70px;display:flex;align-items:center;gap:13px;z-index:5}
+.brand svg{width:43px;height:43px;filter:drop-shadow(0 4px 12px #6678ff66)}
+.brand b{font-size:32px;letter-spacing:-2px;font-weight:750}
+.edition{position:absolute;right:60px;top:80px;color:#c3c9f4;font-size:13px;letter-spacing:2px;font-weight:650;z-index:5}
+.scene{opacity:0;overflow:hidden}
+.copy{position:absolute;left:60px;right:54px;top:161px}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:15px;letter-spacing:2.4px;text-transform:uppercase;font-weight:700;color:#a9b8ff}
+.eyebrow:before{content:"";height:2px;width:25px;background:#9eafff;border-radius:4px}
+h1{font-size:66px;line-height:1.02;letter-spacing:-3.7px;margin:17px 0 13px;font-weight:750}
+.accent{color:#a6b4ff}
+.sub{font-size:23px;line-height:1.35;color:#d0d7f5;margin:0;font-weight:400}
+.device{position:absolute;left:97px;top:432px;width:526px;height:627px;border:7px solid #a8b5ff55;border-radius:37px;overflow:hidden;background:#eceef6;box-shadow:0 35px 85px #080b1c9c,0 0 0 1px #c3ccff66,0 0 42px #6277ff36;transform-origin:50% 40%}
+.device img{display:block;width:100%;height:auto;position:absolute;left:0;top:0}
+.touch{position:absolute;width:42px;height:42px;border:2px solid #6379ff;border-radius:50%;background:#536aff27;box-shadow:0 0 0 6px #6d80ff26,0 0 16px #576dff88;transform:translate(-50%,-50%);opacity:0}
+.touch:after{content:"";position:absolute;left:17px;top:17px;width:5px;height:5px;background:#4055ec;border-radius:50%}
+.pointer{position:absolute;width:22px;height:28px;filter:drop-shadow(0 2px 3px #17235366);opacity:0}
+.footer{position:absolute;left:60px;right:60px;top:1110px;z-index:5}
+.meter{display:flex;gap:8px}
+.meter i{flex:1;height:3px;border-radius:5px;background:#a6b2ff3b;overflow:hidden}
+.meter i b{display:block;width:100%;height:100%;background:#a9b7ff;transform:scaleX(0);transform-origin:left}
+.footline{display:flex;justify-content:space-between;color:#a9b4df;font-size:13px;font-weight:600;letter-spacing:1.8px;margin-top:15px}
+.end{display:flex;flex-direction:column;align-items:center;text-align:center;padding:225px 45px 0}
+.end .mark{width:120px;height:120px;filter:drop-shadow(0 15px 40px #7886ff99)}
+.end h1{font-size:72px;margin:42px 0 16px;letter-spacing:-4px}
+.end .sub{max-width:530px}
+.cta{margin-top:50px;padding:18px 24px;border:1px solid #a9b7ff88;border-radius:20px;background:#8b9bff21;font-size:22px;font-weight:650;color:#e8ecff}
+.endnote{margin-top:24px;color:#aebbe5;font-size:17px}
+</style>
+<div id="stage">
+  <div class="glow"></div><div class="grid"></div>
+  <svg class="ribbons" viewBox="0 0 720 1280" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#92a5ff" stop-opacity="0"/><stop offset=".48" stop-color="#8b9dff" stop-opacity=".7"/><stop offset=".8" stop-color="#71e7db" stop-opacity=".6"/><stop offset="1" stop-color="#71e7db" stop-opacity="0"/></linearGradient></defs>
+    <g id="waves" fill="none" stroke="url(#r)" stroke-width="1.5">
+      <path d="M-130 795 C130 590 520 720 805 295"/>
+      <path d="M-130 813 C130 608 520 738 805 313"/>
+      <path d="M-130 831 C130 626 520 756 805 331"/>
+      <path d="M-130 849 C130 644 520 774 805 349"/>
+      <path d="M-130 867 C130 662 520 792 805 367"/>
+      <path d="M-130 885 C130 680 520 810 805 385"/>
+    </g>
+  </svg>
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#4659ed"/><path d="M40 24h-9l-5-15-9 30-5-15H6" fill="none" stroke="white" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <b>cadence</b>
+  </div>
+  <div class="edition">PLANNER</div>
+  <div id="scenes"></div>
+  <div class="footer"><div class="meter"></div><div class="footline"><span>CADENCE / PRODUCT DEMO</span><span id="count"></span></div></div>
+</div>
+<script>
+const shots = [
+  {label:"Your daily rhythm",title:"Big goals.<br><span class='accent'>Clear next steps.</span>",sub:"Meet Cadence Planner.",img:"today",target:[175,375],pan:0},
+  {label:"Easy entry",title:"Start in<br><span class='accent'>seconds.</span>",sub:"Explore as a guest or create an account.",img:"entry",target:[240,510],pan:160},
+  {label:"Plan your work",title:"Break goals<br><span class='accent'>into tasks.</span>",sub:"Organize your plan into phases.",img:"tasks",target:[55,310],pan:0},
+  {label:"Make time",title:"See your<br><span class='accent'>schedule.</span>",sub:"Keep your agenda in view.",img:"calendar",target:[125,450],pan:0},
+  {label:"Track progress",title:"Watch it<br><span class='accent'>add up.</span>",sub:"Review your activity and streaks.",img:"progress-detail",target:[445,165],pan:0}
+];
+const pulse = '<svg class="mark" viewBox="0 0 120 120"><rect width="120" height="120" rx="34" fill="#4659ed"/><path d="M100 60H78L65 22 43 98 30 60H15" fill="none" stroke="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const pointer = '<svg class="pointer" viewBox="0 0 22 28"><path d="M2 2v21l6-6 5 9 4-2-5-9 8-1z" fill="white" stroke="#253778" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const root=document.querySelector("#scenes");
+shots.forEach(s=>{
+  const el=document.createElement("section");el.className="scene";
+  el.innerHTML='<div class="copy"><div class="eyebrow">'+s.label+'</div><h1>'+s.title+'</h1><p class="sub">'+s.sub+'</p></div><div class="device"><img src="assets/'+s.img+'.png" alt=""><div class="touch"></div>'+pointer+'</div>';
+  root.append(el);
+});
+const end=document.createElement("section");end.className="scene end";
+end.innerHTML=pulse+'<h1>Make every<br><span class="accent">moment count.</span></h1><p class="sub">Plan your goals with Cadence.</p><div class="cta">Try Cadence Planner ↗</div><div class="endnote">cadence-planner-ke.netlify.app</div>';
+root.append(end);
+const scenes=[...root.children];
+const meter=document.querySelector(".meter");
+for(let i=0;i<6;i++){const line=document.createElement("i");line.innerHTML="<b></b>";meter.append(line)}
+const clamp=x=>Math.max(0,Math.min(1,x));
+const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+window.renderFrame=(t,short=false)=>{
+  const order=short?[0,2,4,5]:[0,1,2,3,4,5], duration=short?2.25:3;
+  document.querySelector(".glow").style.transform="translate("+Math.sin(t*.65)*32+"px,"+Math.cos(t*.5)*26+"px)";
+  document.querySelector("#waves").setAttribute("transform","translate("+Math.sin(t*.7)*13+" "+Math.cos(t*.7)*18+")");
+  scenes.forEach((el,i)=>{
+    const position=order.indexOf(i);
+    if(position<0){el.style.opacity=0;return}
+    const local=t-position*duration;
+    const enter=position===0 ? 1 : smooth((local+.22)/.55);
+    const exit=position===order.length-1 ? 0 : smooth((local-duration+.22)/.48);
+    const visible=local>=-.22 && local<duration+.26;
+    el.style.opacity=visible?Math.min(enter,1-exit):0;
+    el.style.transform="translateX("+((1-enter)*105-exit*105)+"px)";
+    const copy=el.querySelector(".copy");
+    if(copy) copy.style.transform="translateY("+((1-enter)*18-exit*10)+"px)";
+    const device=el.querySelector(".device");
+    if(device){
+      const p=clamp(local/duration);
+      device.style.transform="translateY("+Math.sin(p*Math.PI)*-7+"px) scale("+(0.98+0.025*enter)+") rotate("+((1-enter)*2.5-exit*2.5)+"deg)";
+      const s=shots[i],pan=s.pan*smooth((p-.08)/.53);
+      device.querySelector("img").style.transform="translateY("+(-pan)+"px) scale("+ (1+p*.025) +")";
+      const tap=smooth((p-.45)/.2)*(1-smooth((p-.87)/.13));
+      const touch=device.querySelector(".touch"),cursor=device.querySelector(".pointer");
+      touch.style.left=s.target[0]+"px";touch.style.top=s.target[1]+"px";
+      touch.style.opacity=tap;touch.style.transform="translate(-50%,-50%) scale("+(0.7+tap*.3)+")";
+      cursor.style.left=(s.target[0]+7+(1-tap)*40)+"px";cursor.style.top=(s.target[1]+6+(1-tap)*35)+"px";cursor.style.opacity=tap;
+    } else {
+      el.querySelector(".mark").style.transform="scale("+(0.92+enter*.08)+")";
+    }
+  });
+  [...meter.children].forEach((el,i)=>{
+    el.style.display=i<order.length?"block":"none";
+    el.firstChild.style.transform="scaleX("+clamp((t-i*duration)/duration)+")";
+  });
+  document.querySelector("#count").textContent=String(Math.min(order.length,Math.floor(t/duration)+1)).padStart(2,"0")+" / "+String(order.length).padStart(2,"0");
+};
+renderFrame(0);
+</script>
+</html>
