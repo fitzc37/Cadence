@@ -1,9 +1,8 @@
-create or replace function public.sync_cadence_workspace(p_payload jsonb)
-returns jsonb
-language plpgsql
-security invoker
-set search_path = public
-as $$
+CREATE OR REPLACE FUNCTION public.sync_cadence_workspace(p_payload jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
 declare
   v_user_id uuid := auth.uid();
   v_profile jsonb := coalesce(p_payload->'profile', '{}'::jsonb);
@@ -45,7 +44,7 @@ begin
     coalesce(nullif(v_profile->>'role', ''), 'Independent'),
     coalesce(v_profile->>'bio', ''),
     case when p_payload->>'theme' = 'dark' then 'dark' else 'light' end,
-    v_active_track_id,
+    null,
     greatest(0, coalesce((v_streak->>'shieldsLeft')::integer, 2)),
     greatest(0, coalesce((v_streak->>'bestStreak')::integer, 0)),
     now()
@@ -55,7 +54,7 @@ begin
     role_title = excluded.role_title,
     bio = excluded.bio,
     theme = excluded.theme,
-    active_track_id = excluded.active_track_id,
+    active_track_id = null,
     shields_left = excluded.shields_left,
     best_streak = excluded.best_streak,
     updated_at = now();
@@ -142,6 +141,10 @@ begin
     v_days_count := v_days_count + 1;
   end loop;
 
+  if v_active_track_id is not null and not exists (select 1 from public.tracks where id = v_active_track_id and user_id = v_user_id) then
+    raise exception using errcode = '22023', message = 'Active track does not belong to this workspace';
+  end if;
+  update public.profiles set active_track_id = v_active_track_id where id = v_user_id;
   return jsonb_build_object(
     'ok', true,
     'tracks', v_tracks_count,
@@ -150,8 +153,5 @@ begin
     'streak_days', v_days_count
   );
 end;
-$$;
-
-revoke all on function public.sync_cadence_workspace(jsonb) from public, anon;
-grant execute on function public.sync_cadence_workspace(jsonb) to authenticated;
+$function$
 

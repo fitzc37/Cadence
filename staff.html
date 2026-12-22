@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Cadence · Staff Studio</title><link rel="stylesheet" href="./css/staff.css"></head>
+<body>
+<header><a class="brand" href="./index.html"><span class="mark">∿</span> cadence <small>Studio</small></a><span class="secure">● Secure workspace</span></header>
+<main>
+<section id="login" class="auth-card"><p class="eyebrow">Staff workspace</p><h1>Welcome to Studio</h1>
+<p>Continue through Google using your Cadence staff account.</p>
+<button type="button" id="google-staff-login">Continue with Google</button></section>
+<section id="console" hidden>
+<div class="studio-layout"><aside class="rail"><p class="eyebrow">Workspace</p><nav><a href="#overview">Overview</a><a id="users-nav" href="#users" hidden>All users</a><a href="#staff">Staff directory</a><a id="audit-nav" href="#audit-section" hidden>Audit log</a></nav><div class="rail-note">Protected by MFA</div></aside>
+<div class="studio-content"><section id="overview"><p class="eyebrow" id="role-label"></p><h1>Platform overview</h1><p id="identity"></p><div id="metrics" class="metrics"></div>
+<div class="panel"><div class="panel-head"><div><p class="eyebrow">Last 30 days</p><h2>Platform activity</h2></div><span class="chip">UTC</span></div>
+<div class="legend"><span><i></i> Signups</span><span><i></i> Events</span></div><div id="chart" class="chart" role="img" aria-label="Daily signups and recorded events over the last 30 days"></div><p id="chart-caption" class="muted"></p></div></section>
+<section id="users" class="panel" hidden><p class="eyebrow">Developer access</p><h2>User directory</h2><p>Search accounts and inspect their workspace counts.</p>
+<form id="search-form" class="search"><label>Search by name or email<input name="search" type="search" maxlength="200" placeholder="Search users"></label><button>Search</button></form>
+<div class="table-wrap"><table><thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Joined</th><th>Last sign-in</th><th>Tracks</th><th>Tasks</th></tr></thead><tbody id="user-rows"></tbody></table></div>
+<div class="pagination"><button id="prev">Previous</button><span id="page-label"></span><button id="next">Next</button></div></section>
+<section id="staff" class="panel"><p class="eyebrow">Access control</p><h2>Staff directory</h2><div id="directory"></div>
+<section id="manage" hidden><h3>Manage administrators</h3><p>Grant or revoke access for a confirmed Cadence account.</p>
+<form id="manage-form"><label>Account email<input name="email" type="email" required></label><label>Action<select name="action"><option value="grant">Grant admin access</option><option value="revoke">Revoke admin access</option></select></label><button>Review change</button></form></section></section>
+<section id="audit-section" class="panel" hidden><p class="eyebrow">Security</p><h2>Role change audit</h2><div id="audit"></div></section>
+</div></div></section>
+<p id="status" role="status" aria-live="polite"></p><button id="signout" hidden>Sign out</button>
+<dialog id="account-dialog"><div class="panel-head"><h2>Account details</h2><button id="close-account" type="button">Close</button></div><dl id="account-details"></dl><button id="manage-account" type="button">Manage access</button></dialog></main><script type="module" src="./js/staff-console.js"></script></body></html>
+
+
+

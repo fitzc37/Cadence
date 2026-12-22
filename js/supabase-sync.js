@@ -257,27 +257,12 @@ export async function signUpWithEmail(email, password, nameOrProfile = "") {
   };
   saveState();
 
-  let sessionData = data;
-
-  // If signup didn't return a session token (e.g., race or setting nuance), try signing in immediately.
-  if (!sessionData?.access_token) {
-    try {
-      const loginData = await authRequest("token?grant_type=password", { email, password });
-      if (loginData?.access_token) {
-        sessionData = loginData;
-      }
-    } catch {
-      // Server-side email confirmation is likely still enabled in Supabase Auth settings.
-    }
-  }
-
-  if (sessionData?.access_token) {
+  if (data?.access_token) {
     await syncProfileToCloud(state.profile);
-    toast("Account created — welcome to Cadence!");
-  } else {
-    toast("Account created. Confirm your email to continue.");
   }
-  return sessionData;
+
+  toast("Account created. Check email if confirmation is enabled.");
+  return data;
 }
 
 export async function signInWithEmail(email, password) {
@@ -362,7 +347,8 @@ async function restRequest(table, { method = "GET", query = "", body = null, pre
   }
   if (!res.ok) {
     const data = await readResponse(res);
-    throw new Error(data.message || data.msg || data.error || data.details || `Supabase request failed (${res.status})`);
+    const error = new Error(data.message || data.msg || data.error || data.details || `Supabase request failed (${res.status})`);
+    error.status = res.status; throw error;
   }
   if (res.status === 204) return null;
   return readResponse(res);
@@ -380,6 +366,7 @@ function ensureCloudUuid(value) {
 
 let autoSyncTimer = null;
 let syncInFlight = false;
+let saveRevision = 0;
 let cloudSyncStatus = { state: "idle", at: null, message: "" };
 
 export function getCloudSyncStatus() {
@@ -416,7 +403,7 @@ export function scheduleCloudAutoSync(delayMs = 2500) {
 }
 
 if (typeof window !== "undefined") {
-  window.addEventListener("cadence:state-saved", () => scheduleCloudAutoSync(2500));
+  window.addEventListener("cadence:state-saved", () => { saveRevision++; scheduleCloudAutoSync(2500); });
   window.addEventListener("online", () => {
     if (!isSupabaseConfigured() || !currentAuthUser()) {
       emitSyncStatus("local", "Local-only workspace.");
@@ -429,7 +416,21 @@ if (typeof window !== "undefined") {
   });
 }
 
-export async function pushStateToCloud({ silent = false } = {}) {
+const sessionRevisions = new Map();
+function revisionKey(userId) { return `cadence_cloud_revision_v1_${userId}`; }
+function readRevision(userId) {
+  if (sessionRevisions.has(userId)) return sessionRevisions.get(userId);
+  let revision = 0;
+  try { revision = Number(localStorage.getItem(revisionKey(userId))) || 0; } catch {}
+  sessionRevisions.set(userId, revision);
+  return revision;
+}
+function writeRevision(userId, revision) {
+  sessionRevisions.set(userId, revision);
+  try { localStorage.setItem(revisionKey(userId), String(revision)); } catch {}
+}
+
+export async function pushStateToCloud({ silent = false, force = false } = {}) {
   if (!isSupabaseConfigured()) {
     if (!silent) toast("Add your Supabase URL and publishable key in js/supabase-config.js first.");
     return false;
@@ -449,6 +450,15 @@ export async function pushStateToCloud({ silent = false } = {}) {
   emitSyncStatus("syncing", "Syncing to Cadence Cloud…");
   try {
 
+  // Assign stable cloud IDs before taking the upload snapshot.
+  for (const track of state.tracks) {
+    const oldId = track.id;
+    track.id = ensureCloudUuid(track.id);
+    if (state.activeTrackId === oldId) state.activeTrackId = track.id;
+    for (const task of track.tasks || []) task.id = ensureCloudUuid(task.id);
+  }
+  saveState({ silentSync: true });
+  const revision = saveRevision;
   const idMap = new Map();
   const cloudTracks = state.tracks.map((track) => {
     const cloudTrackId = ensureCloudUuid(track.id);
@@ -472,10 +482,17 @@ export async function pushStateToCloud({ silent = false } = {}) {
     streak: state.streak || {}
   };
 
-  await restRequest("rpc/sync_cadence_workspace", {
-    method: "POST",
-    body: { p_payload: payload }
-  });
+  payload.focusHistory = structuredClone(state.focusHistory || []);
+  payload.habits = structuredClone(state.habits || []);
+  payload.expectedRevision = readRevision(user.id);
+  payload.forceSync = force;
+  try {
+    const result = await restRequest("rpc/sync_cadence_workspace_v2", { method: "POST", body: { p_payload: payload } });
+    if (Number.isFinite(Number(result?.revision))) writeRevision(user.id, result.revision);
+  } catch (error) {
+    if (error.status === 404) throw new Error("Apply Supabase migration 004 before syncing this version.");
+    throw error;
+  }
 
   const collapsed = { ...(state.collapsedSegments || {}) };
   for (const [oldId, newId] of idMap) {
@@ -486,6 +503,11 @@ export async function pushStateToCloud({ silent = false } = {}) {
         delete collapsed[key];
       }
     }
+  }
+  // Never replace edits made while the request was in flight.
+  if (saveRevision !== revision) {
+    emitSyncStatus("pending", "New changes are waiting to sync.");
+    return true;
   }
   state.tracks = cloudTracks;
   state.activeTrackId = cloudActiveTrackId;
@@ -502,6 +524,7 @@ export async function pushStateToCloud({ silent = false } = {}) {
     throw err;
   } finally {
     syncInFlight = false;
+    if (saveRevision !== revision) scheduleCloudAutoSync(1000);
   }
 }
 
@@ -547,6 +570,7 @@ export async function pullStateFromCloud({ silent = false } = {}) {
         type: x.task_type || "core",
         segment: x.segment_num || 1,
         done: Boolean(x.done),
+        details: x.cadence_details,
       }));
 
     const tRewards = {};
@@ -579,6 +603,8 @@ export async function pullStateFromCloud({ silent = false } = {}) {
       role: prof?.role_title || state.profile.role,
       bio: prof?.bio || state.profile.bio,
     },
+    habits: Array.isArray(prof?.cadence_preferences?.habits) ? prof.cadence_preferences.habits : [],
+    focusHistory: Array.isArray(prof?.cadence_preferences?.focusHistory) ? prof.cadence_preferences.focusHistory : [],
     tracks: hydratedTracks,
     activeTrackId: hydratedTracks.some((track) => track.id === prof?.active_track_id) ? prof.active_track_id : hydratedTracks[0].id,
     streak: {
@@ -591,6 +617,7 @@ export async function pullStateFromCloud({ silent = false } = {}) {
   };
 
   if (replaceState(nextState)) {
+    writeRevision(user.id, prof?.cadence_revision || 0);
     saveState({ silentSync: true });
     emitSyncStatus("synced", "Pulled latest changes from Cadence Cloud.");
     if (!silent) toast("Pulled latest data from Supabase.");
@@ -598,3 +625,10 @@ export async function pullStateFromCloud({ silent = false } = {}) {
   }
   return false;
 }
+
+export function saveOAuthSession(data) {
+  setSession({access_token:data.access_token,refresh_token:data.refresh_token,
+    expires_at:data.expires_at || Math.floor(Date.now()/1000)+(data.expires_in || 3600),user:data.user});
+}
+
+export function clearOAuthSession() { setSession(null); }

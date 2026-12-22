@@ -1,3 +1,4 @@
+import { completeGoogleSignIn } from "./google-auth.js";
 import { applyTheme, activeTrack, loadState, saveState, state } from "./state.js";
 import { initOnboarding, startOnboarding } from "./onboarding.js";
 import { renderApp } from "./views.js";
@@ -608,7 +609,7 @@ function bootCadence() {
   }
 }
 
-runEntryFlow().then(bootCadence).catch((error) => {
+completeGoogleSignIn().catch(error => { alert(error.message); }).then(() => runEntryFlow()).then(bootCadence).catch((error) => {
   console.error("Cadence entry flow failed:", error);
   const gate = document.getElementById("entryGate");
   if (gate) {

@@ -1,3 +1,4 @@
+import { startGoogleSignIn } from "./google-auth.js";
 import {
   currentAuthUser,
   isSupabaseConfigured,
@@ -139,295 +140,47 @@ function setAuthMessage(el, text, kind = "error") {
   }
 }
 
-function renderAuth(root, { message = "", messageKind = "error", mode = "signin", onDone = null } = {}) {
-  const isSignup = mode === "signup";
-  const isReset = mode === "reset";
-  const configured = isSupabaseConfigured();
-
-  const heading = isReset
-    ? "Reset your password"
-    : isSignup
-    ? "Create your account"
-    : "Sign in to Cadence";
-  const subtitle = isReset
-    ? "Enter your email address and we'll send a password recovery link if an account exists."
-    : isSignup
-    ? "Start building a calm, structured rhythm for your goals."
-    : "Pick up right where you left off across devices.";
-
+function renderGoogleEntry(root, {message="",onDone=null}={}) {
   root.innerHTML = `
     <section class="entry-screen auth-screen" aria-label="Cadence account access">
       <div class="entry-glow entry-glow-a" aria-hidden="true"></div>
       <div class="entry-glow entry-glow-b" aria-hidden="true"></div>
       <div class="auth-layout">
         <div class="auth-story">
-          <div class="entry-brand">
-            <span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-            <span>CADENCE</span>
-          </div>
-          <div class="auth-story-copy">
-            <span class="entry-eyebrow">STRUCTURED PROGRESS</span>
-            <h1>Make every<br>moment <em>count.</em></h1>
-            <p>Break ambitious goals into calm, focused segments, build daily streaks, and celebrate meaningful checkpoints.</p>
-            <div class="auth-proof"><span class="proof-dot" aria-hidden="true"></span><span>Your goals. Your rhythm. Your progress.</span></div>
-          </div>
-          <div class="auth-orbit-art" aria-hidden="true">
-            <span class="art-ring ring-a"></span>
-            <span class="art-ring ring-b"></span>
-            <span class="art-core"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-          </div>
+          <div class="entry-brand"><span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="22 12 18 12 15 3 9 21 6 12 2 12"/></svg></span><span>CADENCE</span></div>
+          <div class="auth-story-copy"><span class="entry-eyebrow">STRUCTURED PROGRESS</span><h1>Make every<br>moment <em>count.</em></h1><p>Build your goals, track your progress, and access your workspace.</p></div>
+          <div class="auth-orbit-art" aria-hidden="true"><span class="art-ring ring-a"></span><span class="art-ring ring-b"></span></div>
         </div>
-
-        <div class="auth-panel-wrap">
-          <div class="auth-panel">
-            <div class="auth-mobile-brand">
-              <span class="entry-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
-              <span>CADENCE</span>
-            </div>
-            <span class="entry-eyebrow">${isReset ? "ACCOUNT RECOVERY" : isSignup ? "WELCOME ABOARD" : "WELCOME BACK"}</span>
-            <h2 id="authHeading">${heading}</h2>
-            <p class="auth-panel-sub">${subtitle}</p>
-
-            ${isReset ? "" : `
-              <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
-                <button type="button" role="tab" aria-selected="${!isSignup}" class="${!isSignup ? "active" : ""}" data-auth-mode="signin">Sign in</button>
-                <button type="button" role="tab" aria-selected="${isSignup}" class="${isSignup ? "active" : ""}" data-auth-mode="signup">Create account</button>
-              </div>
-            `}
-
-            <form id="authForm" class="auth-form" novalidate>
-              ${isSignup ? `
-                <label for="authName">Full name
-                  <input id="authName" name="name" type="text" autocomplete="name" placeholder="Your name" maxlength="80" required />
-                </label>
-                <label for="authRole">Role or main focus
-                  <input id="authRole" name="role" type="text" placeholder="e.g. Product Designer, Student, Founder" maxlength="100" />
-                </label>
-                <label for="authBio">Personal goal / commitment (optional)
-                  <input id="authBio" name="bio" type="text" placeholder="e.g. Stay consistent with deep work and daily goals" maxlength="200" />
-                </label>
-              ` : ""}
-
-              <label for="authEmail">Email address
-                <input id="authEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-              </label>
-
-              ${isReset ? "" : passwordField({
-                id: "authPassword",
-                name: "password",
-                label: "Password",
-                autocomplete: isSignup ? "new-password" : "current-password",
-                placeholder: isSignup ? "At least 8 characters" : "Enter your password",
-                minLength: isSignup ? 8 : 1
-              })}
-
-              ${isSignup ? passwordField({
-                id: "authPasswordConfirm",
-                name: "passwordConfirm",
-                label: "Confirm password",
-                autocomplete: "new-password",
-                placeholder: "Re-enter your password",
-                minLength: 8
-              }) : ""}
-
-              ${!isSignup && !isReset ? `
-                <div class="auth-meta-row">
-                  <button type="button" class="auth-text-link" id="forgotPwBtn">Forgot password?</button>
-                </div>
-              ` : ""}
-
-              <p class="auth-message ${message ? `visible is-${messageKind}` : ""}" id="authMessage" role="status" aria-live="polite">${safeText(message)}</p>
-
-              <button class="entry-primary" type="submit" id="authSubmit">
-                <span>${isReset ? "Send recovery link" : isSignup ? "Create account" : "Sign in"}</span>
-                <span aria-hidden="true">↗</span>
-              </button>
-
-              ${isReset ? `
-                <button type="button" class="auth-text-link auth-back-link" id="backToSignInBtn">← Back to sign in</button>
-              ` : ""}
-            </form>
-
-            ${isReset ? "" : `
-              <div class="auth-divider"><span>OR</span></div>
-              <button class="entry-guest" type="button" id="guestEnter">
-                <span>Continue as Guest</span>
-                <span aria-hidden="true">→</span>
-              </button>
-              <p class="auth-guest-note">Guest workspaces are saved locally on this device only. You can create a cloud account anytime in Settings.</p>
-            `}
-
-            <p class="auth-footnote">${configured
-              ? "Secured by Supabase Auth. Cadence never stores plaintext passwords."
-              : "Cloud accounts require Supabase configuration in js/supabase-config.js. Guest mode works immediately offline."}</p>
-          </div>
-        </div>
+        <div class="auth-panel-wrap"><div class="auth-panel">
+          <span class="entry-eyebrow">WELCOME TO CADENCE</span>
+          <h2>Sign in with Google</h2>
+          <p class="auth-panel-sub">Enter your email to continue. Google will verify your account. Staff accounts open Studio automatically.</p>
+          <form id="google-entry-form" class="auth-form">
+            <label for="google-email">Email address<input id="google-email" type="email" autocomplete="email" placeholder="you@gmail.com" required></label>
+            <p class="auth-message" id="google-message" role="status"></p>
+            <button type="submit" class="entry-primary">Continue with Google <span aria-hidden="true">→</span></button>
+          </form>
+          <div class="auth-divider"><span>OR</span></div>
+          <button class="entry-guest" type="button" id="google-guest">Continue as Guest</button>
+          <p class="auth-footnote">Google securely handles your sign-in.</p>
+        </div></div>
       </div>
-    </section>
-  `;
-
-  bindPasswordToggles(root);
-
-
-
-  // Move focus cleanly to the first meaningful input when switching modes
-  requestAnimationFrame(() => {
-    const firstInput = root.querySelector("#authForm input");
-    firstInput?.focus({ preventScroll: true });
-  });
-
-  root.querySelectorAll("[data-auth-mode]").forEach((button) => {
-    button.addEventListener("click", () => {
-      renderAuth(root, { mode: button.dataset.authMode, onDone });
-    });
-  });
-
-  root.querySelector("#forgotPwBtn")?.addEventListener("click", () => {
-    renderAuth(root, { mode: "reset", onDone });
-  });
-
-  root.querySelector("#backToSignInBtn")?.addEventListener("click", () => {
-    renderAuth(root, { mode: "signin", onDone });
-  });
-
-  root.querySelector("#guestEnter")?.addEventListener("click", () => {
-    localStorage.setItem(GUEST_KEY, "true");
-    state.activeView = "today";
-    saveState();
-    if (localStorage.getItem(PERMISSIONS_KEY) === "true" && onDone) {
-      dismissGate(root).then(onDone);
-    } else {
-      showPermissions(root, onDone);
-    }
-  });
-
-  const form = root.querySelector("#authForm");
-  const submit = root.querySelector("#authSubmit");
-  const statusEl = root.querySelector("#authMessage");
-
-  form?.addEventListener("submit", async (event) => {
+    </section>`;
+  root.querySelector("#google-entry-form").addEventListener("submit", async event=>{
     event.preventDefault();
-    if (submit.disabled) return;
-
-    const fd = new FormData(form);
-    const email = String(fd.get("email") || "").trim();
-    const password = String(fd.get("password") || "");
-    const passwordConfirm = String(fd.get("passwordConfirm") || "");
-    const name = String(fd.get("name") || "").trim();
-    const role = String(fd.get("role") || "").trim();
-    const bio = String(fd.get("bio") || "").trim();
-
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setAuthMessage(statusEl, "Please enter a valid email address.", "error");
-      root.querySelector("#authEmail")?.focus();
-      return;
-    }
-
-    if (isReset) {
-      if (!configured) {
-        setAuthMessage(statusEl, "Cloud password recovery is unavailable because Supabase is not configured.", "error");
-        return;
-      }
-      submit.disabled = true;
-      submit.innerHTML = `<span>Sending link…</span><span class="auth-spinner" aria-hidden="true"></span>`;
-      setAuthMessage(statusEl, "");
-      try {
-        await resetPasswordForEmail(email);
-        setAuthMessage(
-          statusEl,
-          "If an account is associated with that email, a password reset link is on its way. Check your inbox and spam folder.",
-          "success"
-        );
-      } catch (err) {
-        setAuthMessage(statusEl, err?.message || "Could not request a password reset. Please try again.", "error");
-      } finally {
-        submit.disabled = false;
-        submit.innerHTML = `<span>Send recovery link</span><span aria-hidden="true">↗</span>`;
-      }
-      return;
-    }
-
-    if (isSignup) {
-      if (!name) {
-        setAuthMessage(statusEl, "Please enter your name.", "error");
-        root.querySelector("#authName")?.focus();
-        return;
-      }
-      if (password.length < 8) {
-        setAuthMessage(statusEl, "Password must be at least 8 characters long.", "error");
-        root.querySelector("#authPassword")?.focus();
-        return;
-      }
-      if (password !== passwordConfirm) {
-        setAuthMessage(statusEl, "Passwords do not match. Please re-enter them.", "error");
-        root.querySelector("#authPasswordConfirm")?.focus();
-        return;
-      }
-    } else if (!password) {
-      setAuthMessage(statusEl, "Please enter your password.", "error");
-      root.querySelector("#authPassword")?.focus();
-      return;
-    }
-
-    if (!configured) {
-      setAuthMessage(
-        statusEl,
-        "Cloud accounts are not configured yet. Choose Continue as Guest or configure Supabase in js/supabase-config.js.",
-        "error"
-      );
-      return;
-    }
-
-    submit.disabled = true;
-    submit.innerHTML = `<span>${isSignup ? "Creating account…" : "Signing in…"}</span><span class="auth-spinner" aria-hidden="true"></span>`;
-    setAuthMessage(statusEl, "");
-
-    try {
-      if (isSignup) {
-        const result = await signUpWithEmail(email, password, { name, role, bio });
-        state.activeView = "today";
-        saveState();
-        if (result?.access_token || currentAuthUser()) {
-          localStorage.removeItem(GUEST_KEY);
-          if (localStorage.getItem(PERMISSIONS_KEY) === "true" && onDone) {
-            await dismissGate(root);
-            onDone();
-          } else {
-            showPermissions(root, onDone);
-          }
-        } else {
-          renderAuth(root, {
-            mode: "signin",
-            message: "Account created! Email confirmation is currently required by your Supabase project settings — check your inbox to verify, or disable 'Confirm email' in Supabase Auth to enter instantly.",
-            messageKind: "info",
-            onDone
-          });
-        }
-      } else {
-        await signInWithEmail(email, password);
-        state.activeView = "today";
-        saveState();
-        localStorage.removeItem(GUEST_KEY);
-        if (localStorage.getItem(PERMISSIONS_KEY) === "true" && onDone) {
-          await dismissGate(root);
-          onDone();
-        } else {
-          showPermissions(root, onDone);
-        }
-      }
-    } catch (error) {
-      const rawMsg = String(error?.message || "");
-      const friendly = /invalid login credentials/i.test(rawMsg)
-        ? "Incorrect email or password. Please check your details and try again."
-        : /failed to fetch|networkerror/i.test(rawMsg)
-        ? "Unable to reach Cadence Cloud. Check your internet connection or continue as Guest."
-        : rawMsg || "We couldn't complete that request. Please try again.";
-      setAuthMessage(statusEl, friendly, "error");
-      submit.disabled = false;
-      submit.innerHTML = `<span>${isSignup ? "Create account" : "Sign in"}</span><span aria-hidden="true">↗</span>`;
-    }
+    const button=event.currentTarget.querySelector("button"); button.disabled=true;
+    try { await startGoogleSignIn(root.querySelector("#google-email").value); }
+    catch (error) { setAuthMessage(root.querySelector("#google-message"),error.message || "Unable to start Google sign-in."); button.disabled=false; }
   });
+  root.querySelector("#google-guest").addEventListener("click",()=>{
+    localStorage.setItem(GUEST_KEY,"true");state.activeView="today";saveState();
+    if(localStorage.getItem(PERMISSIONS_KEY)==="true" && onDone) dismissGate(root).then(onDone);
+    else showPermissions(root,onDone);
+  });
+  if(message) setAuthMessage(root.querySelector("#google-message"),message,"info");
 }
+
+function renderAuth(root, options = {}) { return renderGoogleEntry(root, options); }
 
 function showPermissions(root, onDone = null) {
   const supported = "Notification" in window;

@@ -852,3 +852,4 @@
   .planning-dialog button, .habit-check { min-height: 40px; }
   .planning-next { min-width: 0; overflow-wrap: anywhere; }
 }
+.google-signin{margin-bottom:10px}
