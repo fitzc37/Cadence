@@ -37,6 +37,9 @@ h1{font-size:66px;line-height:1.02;letter-spacing:-3.7px;margin:17px 0 13px;font
 .end .sub{max-width:530px}
 .cta{margin-top:50px;padding:18px 24px;border:1px solid #a9b7ff88;border-radius:20px;background:#8b9bff21;font-size:22px;font-weight:650;color:#e8ecff}
 .endnote{margin-top:24px;color:#aebbe5;font-size:17px}
+.creator-credit{margin-top:44px;display:flex;align-items:center;gap:13px;color:#dce3ff;font-size:19px;letter-spacing:.2px}
+.creator-credit:before,.creator-credit:after{content:"";width:29px;height:1px;background:#a9b7ff80}
+.creator-credit strong{font-weight:700;color:#fff}
 </style>
 <div id="stage">
   <div class="glow"></div><div class="grid"></div>
@@ -76,7 +79,7 @@ shots.forEach(s=>{
   root.append(el);
 });
 const end=document.createElement("section");end.className="scene end";
-end.innerHTML=pulse+'<h1>Make every<br><span class="accent">moment count.</span></h1><p class="sub">Plan your goals with Cadence.</p><div class="cta">Try Cadence Planner ↗</div><div class="endnote">cadence-planner-ke.netlify.app</div>';
+end.innerHTML=pulse+'<h1>Make every<br><span class="accent">moment count.</span></h1><p class="sub">Plan your goals with Cadence.</p><div class="cta">Try Cadence Planner ↗</div><div class="endnote">cadence-planner-ke.netlify.app</div><div class="creator-credit">Created by <strong>Fitz Charles</strong></div>';
 root.append(end);
 const scenes=[...root.children];
 const meter=document.querySelector(".meter");
