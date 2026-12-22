@@ -819,3 +819,10 @@
     font-size: 20px;
   }
 }
+
+/* Keep decorative action icons at a consistent size. */
+.hero-cta-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+}
